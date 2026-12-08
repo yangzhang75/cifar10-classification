@@ -82,3 +82,28 @@ def test_lr_best_c_is_in_grid():
     y_v  = rng.integers(0, 3, 50).astype(int)
     best, _, _ = run_lr_grid(X_tr, y_tr, X_v, y_v, C_values=[0.01, 0.1], seed=1234)
     assert best['C'] in [0.01, 0.1]
+
+
+# --- Task 4: linear SVM ---
+
+def test_svm_grid_returns_best_config_keys():
+    from src.linear_svm import run_svm_grid
+    rng = np.random.default_rng(42)
+    X_tr = rng.random((200, 20)).astype(np.float32)
+    y_tr = rng.integers(0, 3, 200).astype(int)
+    X_v  = rng.random((50,  20)).astype(np.float32)
+    y_v  = rng.integers(0, 3, 50).astype(int)
+    best, df, model = run_svm_grid(X_tr, y_tr, X_v, y_v, C_values=[0.1, 1.0], seed=1234)
+    assert set(best.keys()) >= {'C', 'val_accuracy', 'val_macro_f1', 'fit_seconds'}
+    assert len(df) == 2
+
+
+def test_svm_model_has_no_predict_proba():
+    from src.linear_svm import run_svm_grid
+    rng = np.random.default_rng(9)
+    X_tr = rng.random((200, 20)).astype(np.float32)
+    y_tr = rng.integers(0, 3, 200).astype(int)
+    X_v  = rng.random((50,  20)).astype(np.float32)
+    y_v  = rng.integers(0, 3, 50).astype(int)
+    _, _, model = run_svm_grid(X_tr, y_tr, X_v, y_v, C_values=[0.1], seed=1234)
+    assert not hasattr(model, 'predict_proba')
