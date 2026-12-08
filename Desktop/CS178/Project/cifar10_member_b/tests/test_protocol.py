@@ -107,3 +107,34 @@ def test_svm_model_has_no_predict_proba():
     y_v  = rng.integers(0, 3, 50).astype(int)
     _, _, model = run_svm_grid(X_tr, y_tr, X_v, y_v, C_values=[0.1], seed=1234)
     assert not hasattr(model, 'predict_proba')
+
+
+# --- Task 5: learning curves ---
+
+def test_learning_curve_output_shape():
+    from src.learning_curves import compute_curves
+    from sklearn.dummy import DummyClassifier
+    rng = np.random.default_rng(0)
+    X_tr = rng.random((300, 10)).astype(np.float32)
+    y_tr = rng.integers(0, 3, 300).astype(int)
+    X_v  = rng.random((60,  10)).astype(np.float32)
+    y_v  = rng.integers(0, 3, 60).astype(int)
+    df = compute_curves(lambda: DummyClassifier(strategy='most_frequent'),
+                        X_tr, y_tr, X_v, y_v, fractions=[0.5, 1.0], seed=1234)
+    assert list(df.columns) == ['train_fraction', 'n_train', 'train_accuracy', 'val_accuracy']
+    assert len(df) == 2
+    assert df['n_train'].iloc[0] == 150  # 50% of 300
+
+
+def test_learning_curve_stratified():
+    from src.learning_curves import compute_curves
+    from sklearn.dummy import DummyClassifier
+    rng = np.random.default_rng(1)
+    n = 600
+    X_tr = rng.random((n, 5)).astype(np.float32)
+    y_tr = np.repeat([0, 1, 2], n // 3)
+    X_v  = rng.random((60, 5)).astype(np.float32)
+    y_v  = rng.integers(0, 3, 60).astype(int)
+    df = compute_curves(lambda: DummyClassifier(), X_tr, y_tr, X_v, y_v,
+                        fractions=[0.5], seed=1234)
+    assert df['n_train'].iloc[0] == 300
