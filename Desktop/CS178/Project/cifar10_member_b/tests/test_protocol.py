@@ -138,3 +138,34 @@ def test_learning_curve_stratified():
     df = compute_curves(lambda: DummyClassifier(), X_tr, y_tr, X_v, y_v,
                         fractions=[0.5], seed=1234)
     assert df['n_train'].iloc[0] == 300
+
+
+# --- Task 6: evaluate ---
+
+def test_save_predictions_format():
+    from src.evaluate import save_predictions
+    import pandas as pd, tempfile, os
+    ids = np.array([10, 20, 30])
+    y_t = np.array([0, 1, 2])
+    y_p = np.array([0, 2, 2])
+    with tempfile.NamedTemporaryFile(suffix='.csv', delete=False) as f:
+        path = f.name
+    save_predictions(y_t, y_p, ids, path)
+    df = pd.read_csv(path)
+    assert list(df.columns) == ['sample_id', 'y_true', 'y_pred']
+    assert list(df['sample_id']) == [10, 20, 30]
+    os.unlink(path)
+
+
+def test_confusion_matrix_shape():
+    from src.evaluate import save_confusion_matrix_npy
+    import tempfile, os
+    y_t = np.array([0, 1, 2, 0, 1, 2])
+    y_p = np.array([0, 2, 2, 1, 1, 0])
+    with tempfile.NamedTemporaryFile(suffix='.npy', delete=False) as f:
+        path = f.name
+    save_confusion_matrix_npy(y_t, y_p, n_classes=3, path=path)
+    m = np.load(path)
+    assert m.shape == (3, 3)
+    assert m.sum() == len(y_t)
+    os.unlink(path)
