@@ -23,7 +23,7 @@ def run_svm_grid(
         clf = LinearSVC(
             C=C,
             dual='auto',
-            max_iter=2000,
+            max_iter=300,
             random_state=seed,
         )
         t0 = time.perf_counter()

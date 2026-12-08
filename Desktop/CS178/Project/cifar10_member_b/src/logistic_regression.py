@@ -22,8 +22,8 @@ def run_lr_grid(
     for C in C_values:
         clf = LogisticRegression(
             C=C,
-            solver='saga',
-            max_iter=2000,
+            solver='lbfgs',
+            max_iter=300,
             random_state=seed,
         )
         t0 = time.perf_counter()

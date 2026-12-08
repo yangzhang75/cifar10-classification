@@ -7,13 +7,13 @@
   "preprocessing": "unit_scale=[0,1] then StandardScaler fit on training only",
   "lr_C_grid": [0.001, 0.01, 0.1, 1.0],
   "lr_penalty": "l2",
-  "lr_solver": "saga",
+  "lr_solver": "lbfgs",
   "lr_multi_class": "multinomial",
-  "lr_max_iter": 2000,
+  "lr_max_iter": 300,
   "svm_C_grid": [0.001, 0.01, 0.1, 1.0],
   "svm_dual": "auto",
   "svm_max_iter": 2000,
-  "learning_curve_fractions": [0.05, 0.10, 0.20, 0.40, 0.60, 0.80, 1.00],
+  "learning_curve_fractions": [0.20, 0.40, 0.80, 1.00],
   "selection": "maximum validation accuracy, then macro-F1, then lower C",
   "test_policy": "No test loading during tuning; final_test_lr_svm.py only after team hyperparameter freeze"
 }
