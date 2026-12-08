@@ -97,4 +97,4 @@ To assess how performance scales with training data, we trained each best model 
 | 32,000 (80%) | 39.92% | 39.05% |
 | 40,000 (100%) | 40.11% | 39.03% |
 
-Both classifiers show steady improvement as training data grows, with no sign of plateauing at 40,000 examples — suggesting that more data would likely continue to improve accuracy for these linear models.
+Both classifiers show steady improvement as training data grows, with no sign of plateauing at 40,000 examples. Suggesting that more data would likely continue to improve accuracy for these linear models.
