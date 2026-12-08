@@ -301,19 +301,58 @@ class FinalTestGuardTests(unittest.TestCase):
             {'run_id': 'r', 'checkpoint_file': 'r/model_final.pt', 'checkpoint_sha256': sha256_file(ckpt),
              'test_evaluated': False, 'configuration': {}}))
         rng = np.random.default_rng(0)
-        fake_test = (rng.integers(0, 256, (10000, 32, 32, 3), dtype=np.uint8), rng.integers(0, 10, 10000))
-        with patch.object(a_data, 'load_official_test', return_value=fake_test) as loader:
-            m = self.mod.main(['--confirm-team-final-evaluation', '--outputs', str(self.tmp),
-                               '--runs-dir', str(runs), '--device', 'cpu'])
+        fake_test = (rng.integers(0, 256, (10000, 32, 32, 3), dtype=np.uint8),
+                     rng.permutation(np.repeat(np.arange(10), 1000)))  # official test: 1,000 per class
+        args = ['--confirm-team-final-evaluation', '--outputs', str(self.tmp), '--runs-dir', str(runs),
+                '--device', 'cpu']
+        with patch.object(a_data, 'load_official_test', return_value=fake_test) as loader, \
+                patch('builtins.print'):
+            m = self.mod.main(args)
             loader.assert_called_once_with(allow_test=True)
         preds = pd.read_csv(self.tmp / 'final_test' / 'cnn_test_predictions.csv')
         np.testing.assert_array_equal(preds.sample_id, np.arange(10000))
         self.assertAlmostEqual(m['accuracy'], float((preds.y_true == preds.y_pred).mean()))
         team_eval.read_predictions(self.tmp / 'final_test' / 'cnn_test_predictions.csv', 'test')
+        # selection is marked as evaluated and everything is backed up next to the runs (Google Drive)
+        self.assertTrue(json.loads((self.tmp / 'cnn_selected.json').read_text())['test_evaluated'])
+        for name in ['cnn_test_predictions.csv', 'metrics.json', 'cnn_selected.json', 'evaluation_started.json']:
+            self.assertTrue((runs / 'final_test' / name).exists(), name)
+        # Colab reset: the repo copy is gone, but the Drive marker still blocks a second evaluation
+        shutil.rmtree(self.tmp / 'final_test')
+        (self.tmp / 'cnn_selected.json').write_text(json.dumps(
+            {'run_id': 'r', 'checkpoint_file': 'r/model_final.pt', 'checkpoint_sha256': sha256_file(ckpt),
+             'test_evaluated': False, 'configuration': {}}))
+        with patch.object(a_data, 'load_official_test') as loader:
+            with self.assertRaises(SystemExit):
+                self.mod.main(args)
+            loader.assert_not_called()
+        with self.assertRaises(SystemExit):  # and the selection can no longer be changed
+            search.summarize(D_ROOT / 'configs' / 'cnn_search.json', runs, self.tmp)
+
+    def test_refuses_incomplete_search(self):
+        (self.tmp / 'cnn_selected.json').write_text(json.dumps(
+            {'run_id': 'r', 'checkpoint_file': 'r/model_final.pt', 'checkpoint_sha256': '0' * 64,
+             'test_evaluated': False, 'configuration': {}, 'runs_completed': 3, 'runs_planned': 15}))
+        with patch.object(a_data, 'load_official_test') as loader:
+            with self.assertRaises(SystemExit):
+                self.mod.main(['--confirm-team-final-evaluation', '--outputs', str(self.tmp),
+                               '--runs-dir', str(self.tmp / 'runs')])
+            loader.assert_not_called()
+
+    def test_refuses_when_selection_marked_evaluated(self):
+        (self.tmp / 'cnn_selected.json').write_text(json.dumps({'test_evaluated': True}))
+        with patch.object(a_data, 'load_official_test') as loader:
+            with self.assertRaises(SystemExit):
+                self.mod.main(['--confirm-team-final-evaluation', '--outputs', str(self.tmp),
+                               '--runs-dir', str(self.tmp / 'runs')])
+            loader.assert_not_called()
 
 
 class TeamEvalTests(unittest.TestCase):
     def setUp(self):
+        label_check = patch.object(team_eval, 'check_labels')  # synthetic labels below are random
+        label_check.start()
+        self.addCleanup(label_check.stop)
         self.tmp = Path(tempfile.mkdtemp())
         self.va = stored_split_indices()[1]
         rng = np.random.default_rng(1)
@@ -353,6 +392,12 @@ class TeamEvalTests(unittest.TestCase):
         self.assertAlmostEqual(ab.both_wrong_same_prediction_frac, 1.0)
         group = report['splits']['validation']
         self.assertEqual(group['all_models_wrong'], both)
+        (contain,) = group['error_containment']
+        better = 'A' if self.wrong_a.sum() <= self.wrong_b.sum() else 'B'
+        self.assertEqual(contain['more_accurate'], better)
+        self.assertAlmostEqual(contain['share_of_errors_contained'],
+                               both / min(self.wrong_a.sum(), self.wrong_b.sum()))
+        self.assertTrue((self.tmp / 'out' / 'validation_error_containment.csv').exists())
         self.assertAlmostEqual(group['oracle_accuracy_any_model_right'], 1 - both / len(self.va))
         self.assertIsNone(group['plurality_vote_accuracy'])  # two models: no meaningful vote
         table = pd.read_csv(self.tmp / 'out' / 'summary_table.csv').set_index('model')
@@ -393,6 +438,73 @@ class TeamEvalTests(unittest.TestCase):
         self.assertAlmostEqual(float((frame.y_true == frame.y_pred).mean()), 0.4168)
 
 
+class InputCheckTests(unittest.TestCase):
+    """Checks that do not depend on the archive."""
+
+    def setUp(self):
+        self.tmp = Path(tempfile.mkdtemp())
+
+    def tearDown(self):
+        shutil.rmtree(self.tmp)
+
+    def test_test_file_must_have_1000_per_class(self):
+        y = np.repeat(np.arange(10), 1000)
+        good = pd.DataFrame({'sample_id': np.arange(10000), 'y_true': y, 'y_pred': y})
+        good.to_csv(self.tmp / 'ok.csv', index=False)
+        team_eval.read_predictions(self.tmp / 'ok.csv', 'test')
+        bad = good.copy()
+        bad.loc[0, 'y_true'] = 1  # 999 airplanes, 1,001 automobiles
+        bad.to_csv(self.tmp / 'bad.csv', index=False)
+        with self.assertRaises(team_eval.PredictionFileError):
+            team_eval.read_predictions(self.tmp / 'bad.csv', 'test')
+
+    def test_non_integer_values_rejected(self):
+        y = np.repeat(np.arange(10), 1000).astype(float)
+        frame = pd.DataFrame({'sample_id': np.arange(10000), 'y_true': y, 'y_pred': y})
+        frame.loc[5, 'y_pred'] = 2.5
+        frame.to_csv(self.tmp / 'f.csv', index=False)
+        with self.assertRaises(team_eval.PredictionFileError):
+            team_eval.read_predictions(self.tmp / 'f.csv', 'test')
+
+    def test_summarize_without_controlled_runs(self):
+        """Only hparam-stage runs finished (e.g. --stage hparam --max-runs 2): no crash, no half-written outputs."""
+        runs = self.tmp / 'runs'
+        fake_run(runs, {'augment': 'none', 'lr': 0.05}, 0.80, 0.79)
+        fake_run(runs, {'augment': 'crop_flip', 'lr': 0.05}, 0.90, 0.89)
+        logs = []
+        selected = search.summarize(D_ROOT / 'configs' / 'cnn_search.json', runs, self.tmp / 'out',
+                                    log=logs.append)
+        self.assertIn('crop_flip_lr0.05', selected['run_id'])
+        self.assertTrue(any('provisional' in m for m in logs))
+        comp = pd.read_csv(self.tmp / 'out' / 'cnn_augmentation_comparison.csv')
+        self.assertTrue(comp.controlled_val_acc.isna().all())
+        self.assertEqual(selected['runs_completed'], 2)
+
+    def test_unreadable_checkpoint_restarts_run(self):
+        ddata.load_split_tensors.cache_clear()
+        self.addCleanup(ddata.load_split_tensors.cache_clear)
+        cfg = {'epochs': 1, 'batch_size': 32, 'augment': 'flip'}
+        rid = train.run_id(train.full_config(cfg), 96, 64)
+        (self.tmp / rid).mkdir()
+        (self.tmp / rid / 'checkpoint_last.pt').write_bytes(b'half-synced garbage')
+        logs = []
+        with patch.object(a_data, 'load_split', fake_load_split()):
+            m = train.train_run(cfg, self.tmp, device='cpu', limit_train=96, limit_val=64, log=logs.append)
+        self.assertEqual(len(pd.read_csv(self.tmp / rid / 'history.csv')), 1)
+        self.assertTrue(any('could not be read' in line for line in logs))
+        self.assertEqual(len(list((self.tmp / rid).glob('checkpoint_unreadable_*.pt'))), 1)
+        self.assertEqual(m['devices_used'], [m['device']])
+
+    @unittest.skipIf(torch.cuda.is_available(), 'would start real training on a GPU machine')
+    def test_search_refuses_cpu_unless_asked(self):
+        import subprocess
+        result = subprocess.run([sys.executable, str(SCRIPTS / 'run_cnn_search.py'), '--runs-dir', str(self.tmp)],
+                                capture_output=True, text=True)
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn('No GPU found', result.stderr)
+        self.assertEqual(list(self.tmp.iterdir()), [])
+
+
 @unittest.skipUnless(ARCHIVE.exists(), 'CIFAR-10 archive not downloaded (run cifar10_member_a/scripts/prepare_data.py)')
 class RealDataTests(unittest.TestCase):
     def test_tensors_match_A_split_and_torch_adapter(self):
@@ -406,6 +518,13 @@ class RealDataTests(unittest.TestCase):
             img, label, sid = adapter[i]
             self.assertEqual((label, sid), (int(y[i]), int(ids[i])))
             torch.testing.assert_close(img, x[i].float() / 255)
+        frame = pd.read_csv(A_ROOT / 'outputs' / 'knn_validation_predictions.csv')
+        frame.loc[frame.index[:3], 'y_true'] = (frame.y_true.iloc[:3] + 1) % 10
+        with tempfile.TemporaryDirectory() as tmp:
+            bad = Path(tmp) / 'bad_labels.csv'
+            frame.to_csv(bad, index=False)
+            with self.assertRaises(team_eval.PredictionFileError):  # wrong labels, though consistent IDs
+                team_eval.read_predictions(bad, 'validation')
         xt, yt, _ = ddata.load_split_tensors('train')
         self.assertEqual(len(xt), 40000)
         self.assertTrue(np.all(np.bincount(yt.numpy(), minlength=10) == 4000))

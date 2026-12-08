@@ -35,6 +35,11 @@ if __name__ == '__main__':
 
     entries = expand_plan(load_plan(args.config), args.stage, args.epochs)
     runs_dir = Path(args.runs_dir)
+    if not args.list and args.device is None:
+        import torch
+        if not torch.cuda.is_available():
+            sys.exit('No GPU found. In Colab: Runtime > Change runtime type > T4 GPU, then rerun this cell.\n'
+                     'To train on CPU anyway (very slow, about 7 min per epoch), pass --device cpu.')
     if args.list:
         for i, e in enumerate(entries):
             done = (runs_dir / e['run_id'] / 'metrics.json').exists()

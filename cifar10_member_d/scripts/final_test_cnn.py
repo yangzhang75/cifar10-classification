@@ -2,17 +2,28 @@
 
   python cifar10_member_d/scripts/final_test_cnn.py --runs-dir <runs> --confirm-team-final-evaluation
 
-Mirrors A's final_test_knn.py: refuses without the flag, refuses if outputs/final_test exists,
-checks the checkpoint hash recorded in cnn_selected.json, records that evaluation started
-before opening test_batch, and writes cnn_test_predictions.csv (sample_id = official test row 0-9999).
+Mirrors A's final_test_knn.py and adds protections for Colab, whose /content clone is thrown away:
+  * refuses without the flag;
+  * refuses if a previous evaluation is recorded in outputs/final_test, in <runs-dir>/final_test
+    (Google Drive), or as test_evaluated = true in outputs/cnn_selected.json;
+  * refuses if the search is incomplete (override: --allow-incomplete-search);
+  * checks the checkpoint SHA-256 frozen in cnn_selected.json and the training-split hash;
+  * records that evaluation started in both places before opening test_batch;
+  * writes cnn_test_predictions.csv (sample_id = official test row 0-9999), confusion matrix and
+    metrics to outputs/final_test, copies them to <runs-dir>/final_test, and marks
+    cnn_selected.json as test_evaluated = true.
+Commit cifar10_member_d/outputs/ afterwards.
 """
 import argparse
 import json
+import shutil
 import sys
+from datetime import datetime, timezone
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from d_cnn.a_bridge import D_ROOT, N_TEST  # noqa: E402
+from d_cnn.search import FINAL_TEST_DIR, final_test_already_run  # noqa: E402
 
 
 def main(argv=None):
@@ -21,17 +32,22 @@ def main(argv=None):
     p.add_argument('--runs-dir', default=D_ROOT / 'runs')
     p.add_argument('--outputs', default=D_ROOT / 'outputs')
     p.add_argument('--device')
+    p.add_argument('--allow-incomplete-search', action='store_true',
+                   help='Evaluate even if not every planned run finished (the report must then say so).')
     args = p.parse_args(argv)
     if not args.confirm_team_final_evaluation:
         p.error('The test set stays sealed until the whole team freezes its settings.')
 
-    outputs = Path(args.outputs)
-    target = outputs / 'final_test'
-    if target.exists():
-        raise SystemExit('Final-test folder already exists. The script refuses to repeat an evaluation.')
-    selected = json.loads((outputs / 'cnn_selected.json').read_text())
-    if selected.get('test_evaluated'):
-        raise SystemExit('cnn_selected.json says the test set was already evaluated.')
+    outputs, runs_dir = Path(args.outputs), Path(args.runs_dir)
+    done = final_test_already_run(outputs, runs_dir)
+    if done:
+        raise SystemExit('The final test was already run (' + ', '.join(done) + '). It is never repeated.')
+    selected_path = outputs / 'cnn_selected.json'
+    selected = json.loads(selected_path.read_text())
+    completed, planned = selected.get('runs_completed'), selected.get('runs_planned')
+    if completed is not None and planned is not None and completed < planned and not args.allow_incomplete_search:
+        raise SystemExit(f'Only {completed} of {planned} planned runs were finished when the CNN was selected. '
+                         'Finish the search and rerun summarize_cnn.py, or pass --allow-incomplete-search.')
 
     import numpy as np
     import torch
@@ -41,7 +57,7 @@ def main(argv=None):
     from d_cnn.model import resnet18_cifar
     from d_cnn.train import pick_device, predict
 
-    checkpoint = Path(args.runs_dir) / selected['checkpoint_file']
+    checkpoint = runs_dir / selected['checkpoint_file']
     digest = sha256_file(checkpoint)
     if digest != selected['checkpoint_sha256']:
         raise ValueError(f'{checkpoint} does not match the frozen checkpoint hash in cnn_selected.json.')
@@ -55,10 +71,15 @@ def main(argv=None):
     model = model.to(device).to(memory_format=torch.channels_last)
     transform = BatchTransform('none', mean=state['normalisation']['mean'], std=state['normalisation']['std'])
 
-    # Reserve the output folder before the sealed data are opened.
-    target.mkdir(parents=True)
-    write_json(target / 'evaluation_started.json',
-               {'run_id': selected['run_id'], 'checkpoint_sha256': digest, 'configuration': selected['configuration']})
+    # Reserve both output folders (repo and Drive) before the sealed data are opened.
+    target, backup = outputs / FINAL_TEST_DIR, runs_dir / FINAL_TEST_DIR
+    started = {'run_id': selected['run_id'], 'checkpoint_sha256': digest,
+               'configuration': selected['configuration'],
+               'started_utc': datetime.now(timezone.utc).isoformat(timespec='seconds')}
+    for folder in (target, backup):
+        folder.mkdir(parents=True)
+        write_json(folder / 'evaluation_started.json', started)
+
     images, labels = a_data.load_official_test(allow_test=True)
     if images.shape != (N_TEST, 32, 32, 3):
         raise ValueError('Unexpected test data shape.')
@@ -70,9 +91,17 @@ def main(argv=None):
     metrics = {'accuracy': stats['accuracy'], 'macro_f1': stats['macro_f1'],
                'per_class_recall': stats['per_class_recall'], 'run_id': selected['run_id'],
                'checkpoint_sha256': digest, 'training_indices_sha256': manifest['train_indices_sha256'],
-               'refit_on_validation': False}
+               'refit_on_validation': False, 'device': str(device)}
     write_json(target / 'metrics.json', metrics)
+
+    selected['test_evaluated'] = True
+    selected['test_evaluated_utc'] = started['started_utc']
+    write_json(selected_path, selected)
+    for name in ('cnn_test_predictions.csv', 'cnn_test_confusion.npy', 'metrics.json'):
+        shutil.copyfile(target / name, backup / name)
+    shutil.copyfile(selected_path, backup / 'cnn_selected.json')
     print(json.dumps(metrics, indent=2))
+    print(f'Saved to {target} and backed up to {backup}. Commit cifar10_member_d/outputs/ now.')
     return metrics
 
 

@@ -12,16 +12,15 @@ D 负责：
 - 40,000 training 用于训练；10,000 validation 只用于选超参数；不把 validation 并入训练（与 A 一致）。
 - 归一化用 A 在 training 上算的 RGB mean/std（`cifar10_member_a/outputs/eda_stats.json`）。
 - 随机增强只作用于训练 batch；validation/test 只做归一化。
-- 搜索、汇总脚本都**不读取 test_batch**。`final_test_cnn.py` 需要 `--confirm-team-final-evaluation`，且 `outputs/final_test/` 已存在时拒绝重跑；打开 test 前先校验 checkpoint 哈希并写下 `evaluation_started.json`。
-- 预测文件格式与 A 相同：`sample_id,y_true,y_pred`。validation 的 sample_id 是官方 training 行号（0–49,999 的子集）；test 的是官方 test 行号 0–9,999。汇总脚本按 sample_id 合并，不依赖行序，并检查 ID 集合与 `y_true` 是否一致。
+- 搜索、汇总脚本都**不读取 test_batch**。`final_test_cnn.py` 需要 `--confirm-team-final-evaluation`；只要 `outputs/final_test/`、Drive 上的 `$RUNS/final_test/` 任一存在，或 `cnn_selected.json` 标记了 `test_evaluated: true`，就拒绝再跑（Colab 重置后也锁着）；搜索没跑完时默认拒绝；打开 test 前先校验 checkpoint 哈希并写下 `evaluation_started.json`。
+- 预测文件格式与 A 相同：`sample_id,y_true,y_pred`。validation 的 sample_id 是官方 training 行号（0–49,999 的子集）；test 的是官方 test 行号 0–9,999。汇总脚本按 sample_id 合并，不依赖行序，并检查：ID 集合、无重复、全是整数、各模型 `y_true` 一致；validation 的 `y_true` 与 CIFAR-10 真实标签一致（本地有数据压缩包时）；test 每类正好 1,000 张。
 
 ## 在 Colab 上跑
 
 打开 `notebooks/member_d_colab.ipynb`（GPU 选 T4），按顺序运行。要点：
 
 ```bash
-# 在仓库根目录
-pip install -r cifar10_member_d/requirements.txt
+# 在仓库根目录（本地运行时先 pip install -r cifar10_member_d/requirements.txt；Colab 不需要安装）
 python cifar10_member_a/scripts/prepare_data.py                       # 下载并校验数据、核对划分
 python cifar10_member_d/scripts/run_cnn_search.py --smoke             # 1 epoch / 512 张，测试流程
 python cifar10_member_d/scripts/run_cnn_search.py --list --runs-dir $RUNS
@@ -30,7 +29,7 @@ python cifar10_member_d/scripts/summarize_cnn.py --runs-dir $RUNS     # 选模�
 python cifar10_member_d/scripts/aggregate_results.py                  # 全组 validation 汇总
 ```
 
-`$RUNS` 建议放在 Google Drive（如 `/content/drive/MyDrive/cs178_cifar10/cnn_runs`）。每个 epoch 存一次 checkpoint，断线后重跑同一命令即可续跑；已完成的配置自动跳过。`--max-runs N` 可以分几次跑完。
+`$RUNS` 建议放在 Google Drive（如 `/content/drive/MyDrive/cs178_cifar10/cnn_runs`）。每个 epoch 存一次 checkpoint，断线后重跑同一命令即可续跑；已完成的配置自动跳过；Drive 上没同步完的损坏 checkpoint 会被移开并从头重跑该配置。`--max-runs N` 可以分几次跑完。没有 GPU 时搜索脚本会拒绝开始（防止 Colab GPU 额度用完后悄悄用 CPU 跑），确实要用 CPU 请加 `--device cpu`。
 
 ### 实验设计（`configs/cnn_search.json`）
 
@@ -74,6 +73,7 @@ python cifar10_member_d/scripts/aggregate_results.py --include-test  # 全组 fi
 | `figures/accuracy_by_model.png` | 柱状图（有 test 时 validation/test 并排） |
 | `<split>_per_class_recall.csv` | 每类 recall |
 | `<split>_error_overlap_pairs.csv` | 两两比较：双方都错的数量、错误 Jaccard、P(B 错 \| A 错)、独立假设下的期望重叠及 lift、错误相关系数 φ、都错时是否错成同一类、预测一致率 |
+| `<split>_error_containment.csv` | 课程要求的问题："较准的模型的错误有多少也是另一个模型的错误？"每对模型一行 |
 | `<split>_error_overlap_summary.json` | 每张图被几个模型分错的分布、所有模型都错的数量（按类别）、oracle accuracy（至少一个模型对）、多数投票 accuracy（≥3 个模型时）、每个模型独有的错误数 |
 | `figures/<split>_error_jaccard.png`、`figures/<split>_p_col_wrong_given_row_wrong.png`、`figures/<split>_number_of_models_wrong.png` | 对应热力图 / 柱状图 |
 | `validation_all_models_wrong.csv`、`figures/validation_all_models_wrong_examples.png` | 所有模型都分错的 validation 图片及示例 |
@@ -86,7 +86,7 @@ python cifar10_member_d/scripts/aggregate_results.py --include-test  # 全组 fi
 python cifar10_member_d/scripts/final_test_cnn.py --runs-dir $RUNS --confirm-team-final-evaluation
 ```
 
-输出 `outputs/final_test/`：`cnn_test_predictions.csv`、`cnn_test_confusion.npy`、`metrics.json`、`evaluation_started.json`。之后 `summarize_cnn.py` 会拒绝运行（选择已冻结）。A 的 kNN 测试用 A 的 `cifar10_member_a/scripts/final_test_knn.py`（需要与 A 相同的 scikit-learn 1.8 来加载 joblib）。
+输出 `outputs/final_test/`：`cnn_test_predictions.csv`、`cnn_test_confusion.npy`、`metrics.json`、`evaluation_started.json`，同时备份到 Drive 的 `$RUNS/final_test/`，并把 `cnn_selected.json` 改为 `test_evaluated: true`。**跑完立即提交 `cifar10_member_d/outputs/`。**之后 `summarize_cnn.py` 会拒绝运行（选择已冻结）。A 的 kNN 测试用 A 的 `cifar10_member_a/scripts/final_test_knn.py`（需要与 A 相同的 scikit-learn 1.8 来加载 joblib）。
 
 ## 测试
 
@@ -94,7 +94,21 @@ python cifar10_member_d/scripts/final_test_cnn.py --runs-dir $RUNS --confirm-tea
 cd cifar10_member_d && python -m unittest discover -s tests -v
 ```
 
-覆盖增强的正确性与可复现性、模型结构、搜索计划去重、学习率曲线、端到端小规模训练（合成图片 + 真实 ID）、断点续跑与不间断结果一致、DEBUG run 不可被选中、选择规则与平手规则、final test 的三道保护（无 flag / 重复运行 / checkpoint 哈希不符时都不会打开 test）、汇总脚本的统计量与各种错位文件的拒绝。下载了 CIFAR-10 时还会额外核对 D 的张量与 A 的 PyTorch adapter 逐像素一致。
+覆盖增强的正确性与可复现性、模型结构、搜索计划去重、学习率曲线、端到端小规模训练（合成图片 + 真实 ID）、断点续跑与不间断结果一致、DEBUG run 不可被选中、选择规则与平手规则、final test 的各道保护（无 flag、重复运行、Colab 重置后在 Drive 上的记录、选择已标记为已评估、搜索未完成、checkpoint 哈希不符时都不会打开 test）、只跑完部分配置时汇总不崩溃、损坏 checkpoint 自动重跑、无 GPU 时拒绝开始、汇总脚本的统计量与各种错误文件的拒绝（错位、重复、非整数、标签与真实标签不符、test 类别数不对）。下载了 CIFAR-10 时还会额外核对 D 的张量与 A 的 PyTorch adapter 逐像素一致。
+
+## 把 Colab 的结果放回仓库
+
+Colab 的 `/content` 会被清空，所以 notebook 把 `outputs/` 打包到 Drive（`member_d_outputs_validation.zip`，final test 后是 `member_d_outputs_final.zip`）。在本地仓库运行：
+
+```bash
+cd cifar10_member_d && unzip -o ~/Downloads/member_d_outputs_validation.zip && cd ..
+git add cifar10_member_d/outputs && git commit -m "Member D: CNN search results" && git push
+```
+
+## 统一 final test 前要先解决的全组问题（D 交叉检查时发现）
+
+- **B 的 `cifar10_member_b/scripts/final_test_lr_svm.py` 没有做 PCA(128)**：validation 调参用的是 StandardScaler + PCA128（`run_member_b.py`），但 final test 脚本只做 StandardScaler 就在 3,072 维像素上重新训练。这样得到的 test 结果属于一个没有验证过的模型。需要 B 在 final test 脚本里加上与 `run_member_b.py` 相同的 PCA 步骤后再跑。D 的汇总脚本无法从预测文件里发现这个问题。
+- B 的 `outputs/lr_selected.json` 记录 `"solver": "saga"`，而 B 现在的代码和报告草稿用的是 `lbfgs`：需要 B 确认结果是否由当前代码产生（必要时重跑 `run_member_b.py`）。
 
 ## 尚未完成（需要在 Colab GPU 上跑）
 

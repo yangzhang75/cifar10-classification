@@ -1,0 +1,66 @@
+{
+  "splits": {
+    "validation": {
+      "models": [
+        "PCA + kNN",
+        "Logistic regression",
+        "Linear SVM"
+      ],
+      "n_samples": 10000,
+      "samples_by_number_of_models_wrong": {
+        "0": 2210,
+        "1": 1712,
+        "2": 2028,
+        "3": 4050
+      },
+      "all_models_wrong": 4050,
+      "all_models_right": 2210,
+      "oracle_accuracy_any_model_right": 0.595,
+      "plurality_vote_accuracy": 0.4111,
+      "error_containment": [
+        {
+          "more_accurate": "PCA + kNN",
+          "less_accurate": "Logistic regression",
+          "errors_more_accurate": 5832,
+          "errors_less_accurate": 5989,
+          "also_wrong_in_less_accurate": 4236,
+          "share_of_errors_contained": 0.7263374485596708
+        },
+        {
+          "more_accurate": "PCA + kNN",
+          "less_accurate": "Linear SVM",
+          "errors_more_accurate": 5832,
+          "errors_less_accurate": 6097,
+          "also_wrong_in_less_accurate": 4291,
+          "share_of_errors_contained": 0.7357681755829903
+        },
+        {
+          "more_accurate": "Logistic regression",
+          "less_accurate": "Linear SVM",
+          "errors_more_accurate": 5989,
+          "errors_less_accurate": 6097,
+          "also_wrong_in_less_accurate": 5651,
+          "share_of_errors_contained": 0.9435631991985306
+        }
+      ],
+      "all_wrong_by_true_class": {
+        "airplane": 339,
+        "automobile": 353,
+        "bird": 518,
+        "cat": 611,
+        "deer": 467,
+        "dog": 526,
+        "frog": 250,
+        "horse": 394,
+        "ship": 218,
+        "truck": 374
+      },
+      "errors_made_only_by_this_model": {
+        "PCA + kNN": 1355,
+        "Logistic regression": 152,
+        "Linear SVM": 205
+      }
+    }
+  },
+  "test_included": false
+}

@@ -111,6 +111,12 @@ and Figure [[n]] (`outputs/figures/cnn_augmentation_comparison.png`, `cnn_augmen
 | Crop + flip | [[ ]] | [[ ]] | [[ ]] | [[tuned_val_acc]] |
 | Crop + flip + Cutout | [[ ]] | [[ ]] | [[ ]] | — |
 
+Caveats to state with this table: each configuration was trained once (seed 0), so differences of a
+few tenths of a point may be noise; "after lr/wd tuning" is the best of six settings for *none* and
+*crop + flip*, while the other augmentations have one run each. In the loss-curve figure the training
+curve is the running mean over augmented mini-batches (training mode), whereas the validation curve uses
+clean images, so their absolute levels are not directly comparable; compare their trends.
+
 Points to state once the numbers exist (each only if the table shows it): how many validation points
 augmentation adds over no augmentation with the same hyperparameters; whether the gain survives when the
 no-augmentation network gets its own tuned learning rate and weight decay; whether the training–validation
@@ -125,7 +131,7 @@ Method (for the report): for every pair of classifiers we join their predictions
 count the images that both misclassify. We compare that count with the number expected if the two
 classifiers erred independently (errors_A × errors_B / N), and we report the share of the more accurate
 classifier's errors that the other classifier also makes, which is the question posed in the project
-description. Source: `outputs/team/<split>_error_overlap_pairs.csv`,
+description. Source: `outputs/team/<split>_error_containment.csv`, `<split>_error_overlap_pairs.csv`,
 `<split>_error_overlap_summary.json`, and the figures in `outputs/team/figures/`.
 
 **What A and B's classifiers already show (validation set, 10,000 images).**
@@ -146,8 +152,9 @@ them on the test set with all five before using them in the final report.
   three reaches only 41.1%: the two linear models agree on 84.7% of images, so they usually outvote kNN.
 
 **To add after the CNN, MLP and test runs (only claims the new numbers support):**
-- Share of the CNN's errors that each pixel-based classifier also makes, and the reverse (how many of the
-  linear models' errors the CNN gets right): `a_wrong_b_right` and `p_b_wrong_given_a_wrong` columns.
+- Share of the CNN's errors that each pixel-based classifier also makes (`<split>_error_containment.csv`,
+  the project description's question), and the reverse, i.e. how many of the linear models' errors the
+  CNN gets right (`a_wrong_b_right` in `<split>_error_overlap_pairs.csv`).
 - Whether the images that *every* classifier gets wrong are also hard for a person:
   `figures/validation_all_models_wrong_examples.png` shows a sample with each true and most common
   predicted label. Describe what you see (small objects, unusual viewpoints, cluttered or similar

@@ -38,6 +38,9 @@ def read_predictions(path, split: str) -> pd.DataFrame:
     frame = frame[PREDICTION_COLUMNS]
     if frame.isna().any().any():
         raise PredictionFileError(f'{path}: contains empty values')
+    values = frame.to_numpy(dtype=float)
+    if not np.array_equal(values, np.round(values)):
+        raise PredictionFileError(f'{path}: non-integer values in {PREDICTION_COLUMNS}')
     frame = frame.astype(np.int64)
     if frame.sample_id.duplicated().any():
         raise PredictionFileError(f'{path}: duplicated sample_id values')
@@ -49,7 +52,26 @@ def read_predictions(path, split: str) -> pd.DataFrame:
         raise PredictionFileError(
             f'{path}: sample_id set is not the team {split} split '
             f'({"official-train IDs from A splits/indices.npz" if split == "validation" else "official-test IDs 0-9999"}).')
-    return frame.sort_values('sample_id').reset_index(drop=True)
+    frame = frame.sort_values('sample_id').reset_index(drop=True)
+    check_labels(frame, split, path)
+    return frame
+
+
+def check_labels(frame: pd.DataFrame, split: str, path) -> None:
+    """y_true must be the real label. Validation: compared with A's archive when it is present
+    (no download is triggered). Test: the official test set has exactly 1,000 images per class."""
+    if split == 'validation':
+        from .a_bridge import A_ROOT, a_data
+        if (A_ROOT / 'data' / 'raw' / a_data.ARCHIVE).exists():
+            _, labels = a_data.load_official_train()
+            bad = int((labels[frame.sample_id.to_numpy()] != frame.y_true.to_numpy()).sum())
+            if bad:
+                raise PredictionFileError(f'{path}: y_true differs from the CIFAR-10 label for {bad} images')
+    elif split == 'test':
+        counts = np.bincount(frame.y_true.to_numpy(), minlength=N_CLASSES)
+        if not np.all(counts == N_TEST // N_CLASSES):
+            raise PredictionFileError(f'{path}: test y_true has class counts {counts.tolist()}, '
+                                      f'expected {N_TEST // N_CLASSES} per class')
 
 
 def expected_ids(split: str) -> np.ndarray:
@@ -163,6 +185,18 @@ def error_overlap(merged: pd.DataFrame, names) -> tuple[pd.DataFrame, dict, pd.D
         })
     pair_frame = pd.DataFrame(pairs)
 
+    # The project description's question: are (most of) the more accurate classifier's errors
+    # also errors of the less accurate one?
+    containment = []
+    for a, b in itertools.combinations(names, 2):
+        better, worse = (a, b) if wrong[a].sum() <= wrong[b].sum() else (b, a)
+        n_better = int(wrong[better].sum())
+        shared = int((wrong[better] & wrong[worse]).sum())
+        containment.append({'more_accurate': better, 'less_accurate': worse,
+                            'errors_more_accurate': n_better, 'errors_less_accurate': int(wrong[worse].sum()),
+                            'also_wrong_in_less_accurate': shared,
+                            'share_of_errors_contained': shared / n_better if n_better else float('nan')})
+
     wrong_matrix = np.stack([wrong[n] for n in names], axis=1)
     n_wrong = wrong_matrix.sum(1)
     hist = np.bincount(n_wrong, minlength=len(names) + 1)
@@ -176,6 +210,7 @@ def error_overlap(merged: pd.DataFrame, names) -> tuple[pd.DataFrame, dict, pd.D
         # With two models a "vote" is only a tie-break to the first model, so it is reported from three on.
         'plurality_vote_accuracy': (float((plurality_vote(merged, names) == y).mean())
                                     if len(names) >= 3 else None),
+        'error_containment': containment,
     }
     all_wrong = merged.loc[n_wrong == len(names), ['sample_id', 'y_true'] + list(names)].copy()
     all_wrong.insert(2, 'true_class', [CLASS_NAMES[i] for i in all_wrong.y_true])
@@ -329,7 +364,7 @@ def plot_all_wrong_examples(all_wrong: pd.DataFrame, names, path, n_show=16, see
     for ax, (_, r) in zip(axes.flat, pick.iterrows()):
         ax.imshow(images[int(r.sample_id)], interpolation='nearest')
         guesses = [CLASS_NAMES[int(r[n])] for n in names]
-        common = max(set(guesses), key=guesses.count)
+        common = max(guesses, key=guesses.count)  # ties: the model listed first in the registry
         ax.set_title(f'{CLASS_NAMES[int(r.y_true)]}\n→ {common} ({guesses.count(common)}/{len(names)})',
                      fontsize=6, color=INK)
     fig.suptitle('Validation images misclassified by every model (true → most common prediction)',
@@ -405,6 +440,7 @@ def run(registry_path, out_dir, *, include_test=False, strict=False, with_images
             continue
         pairs, group, all_wrong = error_overlap(merged, names)
         pairs.to_csv(out / f'{split}_error_overlap_pairs.csv', index=False)
+        pd.DataFrame(group['error_containment']).to_csv(out / f'{split}_error_containment.csv', index=False)
         all_wrong.to_csv(out / f'{split}_all_models_wrong.csv', index=False)
         write_json(out / f'{split}_error_overlap_summary.json', group)
         jac = matrix(pairs, names, 'jaccard_errors')

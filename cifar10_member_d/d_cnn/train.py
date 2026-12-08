@@ -97,6 +97,12 @@ def predict(model, images_uint8, transform, batch_size=1000, use_amp=False):
     return torch.cat(outputs)
 
 
+def _device_name(device: torch.device) -> str:
+    if device.type == 'cuda':
+        return torch.cuda.get_device_name(device)
+    return f'cpu ({platform.processor() or platform.machine()})'
+
+
 def _seed_everything(seed: int) -> None:
     torch.manual_seed(seed)
     np.random.seed(seed)
@@ -145,13 +151,22 @@ def train_run(overrides: dict | None, runs_dir, *, device=None, limit_train=None
     history, start_epoch, elapsed = [], 0, 0.0
     checkpoint_path = out / 'checkpoint_last.pt'
     if checkpoint_path.exists():
-        state = torch.load(checkpoint_path, map_location=device, weights_only=False)
-        model.load_state_dict(state['model'])
-        optimizer.load_state_dict(state['optimizer'])
-        scheduler.load_state_dict(state['scheduler'])
-        scaler.load_state_dict(state['scaler'])
-        history, start_epoch, elapsed = state['history'], state['epoch'] + 1, state['elapsed_seconds']
-        log(f'[resume] {rid} from epoch {start_epoch}')
+        try:
+            state = torch.load(checkpoint_path, map_location=device, weights_only=False)
+        except Exception as error:  # e.g. a half-synced file on Google Drive
+            bad = checkpoint_path.with_name(f'checkpoint_unreadable_{int(time.time())}.pt')
+            checkpoint_path.replace(bad)
+            log(f'[warn] {rid}: checkpoint could not be read ({error!r}); moved to {bad.name}, restarting run')
+            state = None
+        if state is not None:
+            model.load_state_dict(state['model'])
+            optimizer.load_state_dict(state['optimizer'])
+            scheduler.load_state_dict(state['scheduler'])
+            # A CPU (no-AMP) checkpoint stores an empty scaler state; only restore a real one.
+            if use_amp and state['scaler']:
+                scaler.load_state_dict(state['scaler'])
+            history, start_epoch, elapsed = state['history'], state['epoch'] + 1, state['elapsed_seconds']
+            log(f'[resume] {rid} from epoch {start_epoch}')
 
     log(f'[train] {rid} on {device} ({n_train} train / {len(x_val)} val, {total_steps} steps)')
     for epoch in range(start_epoch, cfg['epochs']):
@@ -159,7 +174,7 @@ def train_run(overrides: dict | None, runs_dir, *, device=None, limit_train=None
         model.train()
         # Per-epoch generators derived from (seed, epoch): resuming reproduces the same order/augmentations.
         order_gen = torch.Generator().manual_seed(cfg['seed'] * 1_000_003 + epoch)
-        aug_gen = torch.Generator(device=device).manual_seed(cfg['seed'] * 1_000_003 + epoch)
+        aug_gen = torch.Generator(device=device).manual_seed(cfg['seed'] * 1_000_003 + 500_009 + epoch)
         perm = torch.randperm(n_train, generator=order_gen).to(device)
         loss_sum = torch.zeros((), device=device)
         correct = torch.zeros((), device=device, dtype=torch.long)
@@ -185,7 +200,8 @@ def train_run(overrides: dict | None, runs_dir, *, device=None, limit_train=None
         history.append({'epoch': epoch + 1, 'lr_end': scheduler.get_last_lr()[0],
                         'train_loss': loss_sum.item() / n_train,
                         'train_acc_augmented': correct.item() / n_train,
-                        'val_loss': val_loss, 'val_acc': val_acc, 'seconds': seconds})
+                        'val_loss': val_loss, 'val_acc': val_acc, 'seconds': seconds,
+                        'device': _device_name(device), 'mixed_precision': use_amp})
         log(f"  epoch {epoch + 1:3d}/{cfg['epochs']}  train_loss {history[-1]['train_loss']:.4f}  "
             f"train_acc {history[-1]['train_acc_augmented']:.4f}  val_loss {val_loss:.4f}  "
             f"val_acc {val_acc:.4f}  ({seconds:.1f}s)")
@@ -230,9 +246,11 @@ def train_run(overrides: dict | None, runs_dir, *, device=None, limit_train=None
         'final_val_loss': history[-1]['val_loss'] if history else None,
         'train_seconds': elapsed,
         'parameters': count_parameters(model),
-        'device': torch.cuda.get_device_name(device) if device.type == 'cuda' else platform.processor() or 'cpu',
+        'device': _device_name(device),
+        'devices_used': sorted({h.get('device', 'unknown') for h in history}),
         'torch_version': torch.__version__,
         'mixed_precision': use_amp,
+        'mixed_precision_all_epochs': all(h.get('mixed_precision', False) for h in history),
         'training_indices_sha256': manifest['train_indices_sha256'],
         'validation_indices_sha256': manifest['validation_indices_sha256'],
         'selected_epoch': 'last (fixed budget, no early stopping)',

@@ -1,0 +1,4 @@
+model,member,notes,validation_accuracy,validation_macro_f1,validation_n,validation_worst_class
+PCA + kNN,A,"PCA 32, k=11, distance weights",0.4168,0.41376978170417134,10000.0,cat (17.7%)
+Logistic regression,B,"StandardScaler + PCA 128, C=0.01",0.4011,0.39736160526664027,10000.0,bird (26.5%)
+Linear SVM,B,"StandardScaler + PCA 128, C=0.1",0.3903,0.3758789714128944,10000.0,bird (15.2%)

@@ -1,0 +1,5 @@
+| model | member | notes | validation_accuracy | validation_macro_f1 | validation_n | validation_worst_class |
+|---|---|---|---|---|---|---|
+| PCA + kNN | A | PCA 32, k=11, distance weights | 41.68% | 0.4138 | 10000 | cat (17.7%) |
+| Logistic regression | B | StandardScaler + PCA 128, C=0.01 | 40.11% | 0.3974 | 10000 | bird (26.5%) |
+| Linear SVM | B | StandardScaler + PCA 128, C=0.1 | 39.03% | 0.3759 | 10000 | bird (15.2%) |

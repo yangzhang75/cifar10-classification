@@ -73,6 +73,23 @@ def select_best(search: pd.DataFrame) -> pd.Series:
     return ranked.iloc[0]
 
 
+COMPARISON_COLUMNS = ['augment', 'n_configs_searched',
+                      'controlled_val_acc', 'controlled_val_macro_f1', 'controlled_train_acc_clean',
+                      'controlled_gap', 'controlled_run_id',
+                      'tuned_val_acc', 'tuned_val_macro_f1', 'tuned_lr', 'tuned_weight_decay',
+                      'tuned_gap', 'tuned_run_id']
+FINAL_TEST_DIR = 'final_test'
+
+
+def final_test_already_run(out_dir, runs_dir) -> list[str]:
+    """Places that show the one-time test evaluation has happened (repo outputs or the runs folder on Drive)."""
+    found = [str(Path(d) / FINAL_TEST_DIR) for d in (out_dir, runs_dir) if (Path(d) / FINAL_TEST_DIR).exists()]
+    selected = Path(out_dir) / 'cnn_selected.json'
+    if selected.exists() and json.loads(selected.read_text()).get('test_evaluated'):
+        found.append(f'{selected} (test_evaluated = true)')
+    return found
+
+
 def augmentation_comparison(search: pd.DataFrame, base: dict) -> pd.DataFrame:
     """Per augmentation: the controlled run (base hyperparameters) and the best tuned run."""
     rows = []
@@ -94,29 +111,39 @@ def augmentation_comparison(search: pd.DataFrame, base: dict) -> pd.DataFrame:
                     'tuned_lr': tuned.lr, 'tuned_weight_decay': tuned.weight_decay,
                     'tuned_gap': tuned.generalization_gap, 'tuned_run_id': tuned.run_id})
         rows.append(row)
-    return pd.DataFrame(rows)
+    return pd.DataFrame(rows).reindex(columns=COMPARISON_COLUMNS)
 
 
-def summarize(plan_path, runs_dir, out_dir, *, epochs_override=None) -> dict:
+def summarize(plan_path, runs_dir, out_dir, *, epochs_override=None, log=print) -> dict:
+    done = final_test_already_run(out_dir, runs_dir)
+    if done:
+        raise SystemExit('The final test has already been run, so the CNN selection is frozen: ' + ', '.join(done))
     plan = load_plan(plan_path)
     entries = expand_plan(plan, epochs_override=epochs_override)
     search = collect_runs(runs_dir, entries)
-    out = Path(out_dir)
-    out.mkdir(parents=True, exist_ok=True)
     if search.empty:
         raise SystemExit(f'No finished full-split runs found in {runs_dir}.')
-    search.to_csv(out / 'cnn_validation_search.csv', index=False)
+    if len(search) < len(entries):
+        log(f'[warn] only {len(search)} of {len(entries)} planned runs have finished; '
+            'the selection below is provisional until the search is complete.')
     best = select_best(search)
     run_dir = Path(runs_dir) / best.run_id
-
     weights = run_dir / FINAL_WEIGHTS
+    metrics = json.loads((run_dir / 'metrics.json').read_text())
+    preds = pd.read_csv(run_dir / 'validation_predictions.csv')
+    report = classification_report_frame(preds.y_true, preds.y_pred, CLASS_NAMES)
+    comparison = augmentation_comparison(
+        search, plan['base'] | ({'epochs': epochs_override} if epochs_override else {}))
+    checkpoint_sha = sha256_file(weights)
+
+    # Everything is computed; only now write the outputs.
+    out = Path(out_dir)
+    out.mkdir(parents=True, exist_ok=True)
+    search.to_csv(out / 'cnn_validation_search.csv', index=False)
     shutil.copyfile(run_dir / 'validation_predictions.csv', out / 'cnn_validation_predictions.csv')
     shutil.copyfile(run_dir / 'validation_confusion.npy', out / 'cnn_validation_confusion.npy')
     shutil.copyfile(run_dir / 'history.csv', out / 'cnn_selected_history.csv')
-    preds = pd.read_csv(out / 'cnn_validation_predictions.csv')
-    classification_report_frame(preds.y_true, preds.y_pred, CLASS_NAMES).to_csv(
-        out / 'cnn_validation_classification_report.csv')
-    metrics = json.loads((run_dir / 'metrics.json').read_text())
+    report.to_csv(out / 'cnn_validation_classification_report.csv')
     selected = {
         'run_id': best.run_id,
         'configuration': metrics['config'],
@@ -124,7 +151,7 @@ def summarize(plan_path, runs_dir, out_dir, *, epochs_override=None) -> dict:
         'validation_macro_f1': metrics['validation_macro_f1'],
         'train_accuracy_clean': metrics['train_accuracy_clean'],
         'checkpoint_file': f'{best.run_id}/{FINAL_WEIGHTS}',
-        'checkpoint_sha256': sha256_file(weights),
+        'checkpoint_sha256': checkpoint_sha,
         'runs_completed': int(len(search)),
         'runs_planned': len(entries),
         'selected_using': plan.get('selection', 'validation accuracy, macro-F1 tie-break'),
@@ -136,8 +163,6 @@ def summarize(plan_path, runs_dir, out_dir, *, epochs_override=None) -> dict:
         'validation_indices_sha256': metrics['validation_indices_sha256'],
     }
     write_json(out / 'cnn_selected.json', selected)
-
-    comparison = augmentation_comparison(search, plan['base'] | ({'epochs': epochs_override} if epochs_override else {}))
     comparison.to_csv(out / 'cnn_augmentation_comparison.csv', index=False)
     plot_augmentation(comparison, out / 'figures' / 'cnn_augmentation_comparison.png')
     plot_curves(runs_dir, comparison, out / 'figures' / 'cnn_augmentation_curves.png')
@@ -201,7 +226,7 @@ def plot_curves(runs_dir, comparison: pd.DataFrame, path) -> None:
         hist = pd.read_csv(Path(runs_dir) / row.controlled_run_id / 'history.csv')
         color = BLUE if row.augment == 'crop_flip' else ORANGE
         label = AUG_LABELS[row.augment].replace('\n', ' ')
-        axes[0].plot(hist.epoch, hist.train_loss, color=color, linewidth=2, linestyle='--', label=f'{label}: train')
+        axes[0].plot(hist.epoch, hist.train_loss, color=color, linewidth=2, linestyle='--', label=f'{label}: train (augmented batches)')
         axes[0].plot(hist.epoch, hist.val_loss, color=color, linewidth=2, label=f'{label}: validation')
         axes[1].plot(hist.epoch, hist.val_acc * 100, color=color, linewidth=2, label=label)
     axes[0].set_ylabel('Cross-entropy loss', color=INK)
