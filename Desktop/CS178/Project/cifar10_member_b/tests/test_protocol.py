@@ -35,3 +35,25 @@ def test_split_sizes():
 def test_manifest_seed():
     manifest = json.loads((ROOT / 'splits' / 'manifest.json').read_text())
     assert manifest['seed'] == 1234
+
+
+# --- Task 2: preprocessing ---
+
+def test_scaler_fitted_on_train_not_val():
+    from src.preprocess import fit_scaler
+    rng = np.random.default_rng(0)
+    X_train = rng.random((100, 10)).astype(np.float32)
+    X_val   = rng.random((20,  10)).astype(np.float32) + 1.0
+    scaler = fit_scaler(X_train)
+    np.testing.assert_allclose(scaler.mean_, X_train.mean(axis=0), rtol=1e-5)
+
+
+def test_apply_scaler_preserves_shape():
+    from src.preprocess import fit_scaler, apply_scaler
+    rng = np.random.default_rng(1)
+    X_train = rng.random((100, 10)).astype(np.float32)
+    X_val   = rng.random((20,  10)).astype(np.float32)
+    scaler = fit_scaler(X_train)
+    X_val_scaled = apply_scaler(scaler, X_val)
+    assert X_val_scaled.shape == X_val.shape
+    assert X_val_scaled.dtype == np.float32
