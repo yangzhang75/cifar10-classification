@@ -5,10 +5,11 @@ CS178 final project (4 members), CIFAR-10.
 | Folder | Member | Content |
 |---|---|---|
 | `cifar10_member_a/` | A | Team data protocol (official archive + MD5, seed-1234 stratified 40k/10k split, sealed test), EDA, PCA + kNN baseline. **Read its README first.** |
+| `cifar10_member_b/` | B | Logistic regression and linear SVM (StandardScaler + PCA 128), grid search over C, learning curves, report draft (`report/Member_B_draft.md`). |
 | `cifar10_member_d/` | D | ResNet-18 CNN, data-augmentation comparison and hyperparameter search (Colab), final CNN test script, team-wide results (summary table, bar chart, error-overlap analysis). |
 
-B (logistic regression / linear SVM) and C (MLP) use the same split via `cifar10_member_a/src/data.py` and
-export predictions as `sample_id,y_true,y_pred`. To add them to the team table, register the file
-paths in `cifar10_member_d/configs/team_models.json`.
+Every member uses A's split (same index hashes) and exports predictions as `sample_id,y_true,y_pred`.
+A and B are already registered in `cifar10_member_d/configs/team_models.json`; C (MLP) adds its
+prediction paths there. `docs/` holds the course project overview and B's implementation plan.
 
 The official test set stays sealed until the whole team has frozen its hyperparameters.

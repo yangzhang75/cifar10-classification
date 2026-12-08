@@ -59,7 +59,7 @@ checkpoint（`*.pt`）留在 Drive 的 `$RUNS` 中，不提交到 git；final te
 
 ## 全组汇总（Experimental Results + Insights）
 
-`configs/team_models.json` 登记每个最终模型的预测文件路径（相对仓库根目录）。B、C 交付后把路径填进去即可；缺文件的模型会被跳过并提示（`--strict` 则报错）。
+`configs/team_models.json` 登记每个最终模型的预测文件路径（相对仓库根目录）。A、B 已登记，C 交付后把路径填进去即可；缺文件的模型会被跳过并提示（`--strict` 则报错）。
 
 ```bash
 python cifar10_member_d/scripts/aggregate_results.py                 # 只用 validation
