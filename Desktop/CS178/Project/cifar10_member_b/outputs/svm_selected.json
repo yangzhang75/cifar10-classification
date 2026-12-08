@@ -1,0 +1,11 @@
+{
+  "C": 0.1,
+  "val_accuracy": 0.3903,
+  "val_macro_f1": 0.3758789714128944,
+  "fit_seconds": 13.603273916000035,
+  "converged": true,
+  "pca_components": 128,
+  "training_examples": 40000,
+  "validation_examples": 10000,
+  "seed": 1234
+}

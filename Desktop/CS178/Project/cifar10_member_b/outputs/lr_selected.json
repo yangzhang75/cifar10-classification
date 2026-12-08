@@ -1,0 +1,12 @@
+{
+  "C": 0.01,
+  "solver": "saga",
+  "val_accuracy": 0.4011,
+  "val_macro_f1": 0.39736160526664027,
+  "fit_seconds": 0.8438946249661967,
+  "converged": true,
+  "pca_components": 128,
+  "training_examples": 40000,
+  "validation_examples": 10000,
+  "seed": 1234
+}
