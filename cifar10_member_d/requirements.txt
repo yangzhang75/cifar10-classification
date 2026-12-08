@@ -1,2 +1,4 @@
 # Member D (CNN) on top of Member A's requirements. Colab already ships torch/torchvision.
 -r ../cifar10_member_a/requirements-torch.txt
+# torch.amp.GradScaler(device) used in training needs torch >= 2.3 (Colab ships newer).
+torch>=2.3

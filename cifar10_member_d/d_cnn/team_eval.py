@@ -173,7 +173,9 @@ def error_overlap(merged: pd.DataFrame, names) -> tuple[pd.DataFrame, dict, pd.D
         'all_models_wrong': int(hist[len(names)]),
         'all_models_right': int(hist[0]),
         'oracle_accuracy_any_model_right': float((n_wrong < len(names)).mean()),
-        'plurality_vote_accuracy': float((plurality_vote(merged, names) == y).mean()),
+        # With two models a "vote" is only a tie-break to the first model, so it is reported from three on.
+        'plurality_vote_accuracy': (float((plurality_vote(merged, names) == y).mean())
+                                    if len(names) >= 3 else None),
     }
     all_wrong = merged.loc[n_wrong == len(names), ['sample_id', 'y_true'] + list(names)].copy()
     all_wrong.insert(2, 'true_class', [CLASS_NAMES[i] for i in all_wrong.y_true])
@@ -321,7 +323,7 @@ def plot_all_wrong_examples(all_wrong: pd.DataFrame, names, path, n_show=16, see
     pick = all_wrong.iloc[np.sort(rng.choice(len(all_wrong), size=min(n_show, len(all_wrong)), replace=False))]
     cols = 8
     rows = int(np.ceil(len(pick) / cols))
-    fig, axes = plt.subplots(rows, cols, figsize=(cols * 1.15, rows * 1.55), dpi=200, squeeze=False)
+    fig, axes = plt.subplots(rows, cols, figsize=(cols * 1.15, rows * 1.7), dpi=200, squeeze=False)
     for ax in axes.flat:
         ax.axis('off')
     for ax, (_, r) in zip(axes.flat, pick.iterrows()):
@@ -346,7 +348,9 @@ def to_markdown(frame: pd.DataFrame) -> str:
         cells = []
         for c in cols:
             v = r[c]
-            if isinstance(v, float):
+            if c.endswith('_n') and not pd.isna(v):
+                cells.append(str(int(v)))
+            elif isinstance(v, float):
                 cells.append('' if np.isnan(v) else (f'{v * 100:.2f}%' if ('accuracy' in c) else f'{v:.4f}'))
             else:
                 cells.append(str(v))

@@ -74,7 +74,7 @@ python cifar10_member_d/scripts/aggregate_results.py --include-test  # 全组 fi
 | `figures/accuracy_by_model.png` | 柱状图（有 test 时 validation/test 并排） |
 | `<split>_per_class_recall.csv` | 每类 recall |
 | `<split>_error_overlap_pairs.csv` | 两两比较：双方都错的数量、错误 Jaccard、P(B 错 \| A 错)、独立假设下的期望重叠及 lift、错误相关系数 φ、都错时是否错成同一类、预测一致率 |
-| `<split>_error_overlap_summary.json` | 每张图被几个模型分错的分布、所有模型都错的数量（按类别）、oracle accuracy（至少一个模型对）、多数投票 accuracy、每个模型独有的错误数 |
+| `<split>_error_overlap_summary.json` | 每张图被几个模型分错的分布、所有模型都错的数量（按类别）、oracle accuracy（至少一个模型对）、多数投票 accuracy（≥3 个模型时）、每个模型独有的错误数 |
 | `figures/<split>_error_jaccard.png`、`figures/<split>_p_col_wrong_given_row_wrong.png`、`figures/<split>_number_of_models_wrong.png` | 对应热力图 / 柱状图 |
 | `validation_all_models_wrong.csv`、`figures/validation_all_models_wrong_examples.png` | 所有模型都分错的 validation 图片及示例 |
 

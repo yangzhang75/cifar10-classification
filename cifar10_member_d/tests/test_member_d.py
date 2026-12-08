@@ -354,6 +354,7 @@ class TeamEvalTests(unittest.TestCase):
         group = report['splits']['validation']
         self.assertEqual(group['all_models_wrong'], both)
         self.assertAlmostEqual(group['oracle_accuracy_any_model_right'], 1 - both / len(self.va))
+        self.assertIsNone(group['plurality_vote_accuracy'])  # two models: no meaningful vote
         table = pd.read_csv(self.tmp / 'out' / 'summary_table.csv').set_index('model')
         self.assertAlmostEqual(table.loc['A', 'validation_accuracy'], 1 - self.wrong_a.mean())
         self.assertNotIn('C (missing)', table.index)
