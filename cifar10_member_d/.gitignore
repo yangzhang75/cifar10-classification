@@ -1,0 +1,6 @@
+__pycache__/
+*.py[cod]
+# Training runs (checkpoints, per-epoch state) live on Google Drive or here locally; not committed.
+runs/
+*.pt
+*.tmp

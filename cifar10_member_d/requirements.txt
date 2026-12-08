@@ -1,0 +1,2 @@
+# Member D (CNN) on top of Member A's requirements. Colab already ships torch/torchvision.
+-r ../cifar10_member_a/requirements-torch.txt

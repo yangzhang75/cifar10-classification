@@ -1,0 +1,26 @@
+{
+  "description": "Member D search plan. All runs train on A's 40k training split and are scored on A's 10k validation split. Each stage is a grid over the keys listed; unlisted keys come from base. Identical configurations are trained once.",
+  "base": {
+    "augment": "crop_flip",
+    "epochs": 30,
+    "batch_size": 128,
+    "lr": 0.1,
+    "momentum": 0.9,
+    "nesterov": true,
+    "weight_decay": 0.0005,
+    "label_smoothing": 0.0,
+    "warmup_epochs": 1,
+    "seed": 0
+  },
+  "stages": {
+    "aug_ablation": {
+      "purpose": "Controlled comparison: same hyperparameters, only the augmentation changes.",
+      "grid": {"augment": ["none", "flip", "crop", "crop_flip", "crop_flip_cutout"]}
+    },
+    "hparam": {
+      "purpose": "Learning-rate x weight-decay search, done separately with and without augmentation so each condition gets its own tuned setting.",
+      "grid": {"augment": ["none", "crop_flip"], "lr": [0.05, 0.1, 0.2], "weight_decay": [0.0005, 0.001]}
+    }
+  },
+  "selection": "highest validation accuracy, then validation macro-F1, then earlier position in the plan (same rule as Member A)"
+}
