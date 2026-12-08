@@ -46,7 +46,7 @@ def run_lr_grid(
         if best_config is None or _is_better(val_acc, val_f1, C, best_config):
             best_config = {
                 'C': C,
-                'solver': 'saga',
+                'solver': 'lbfgs',
                 'val_accuracy': val_acc,
                 'val_macro_f1': val_f1,
                 'fit_seconds': fit_seconds,
