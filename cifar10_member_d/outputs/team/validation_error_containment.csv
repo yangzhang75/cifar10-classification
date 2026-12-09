@@ -1,4 +1,7 @@
 more_accurate,less_accurate,errors_more_accurate,errors_less_accurate,also_wrong_in_less_accurate,share_of_errors_contained
 PCA + kNN,Logistic regression,5832,5989,4236,0.7263374485596708
 PCA + kNN,Linear SVM,5832,6097,4291,0.7357681755829903
+ResNet-18 (CNN),PCA + kNN,595,5832,496,0.8336134453781513
 Logistic regression,Linear SVM,5989,6097,5651,0.9435631991985306
+ResNet-18 (CNN),Logistic regression,595,5989,478,0.8033613445378152
+ResNet-18 (CNN),Linear SVM,595,6097,489,0.8218487394957983

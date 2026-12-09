@@ -6,6 +6,8 @@ D 负责：
 3. **最终 test 评估脚本**（封存、一次性）；
 4. **全组汇总**：总表、柱状图、"不同模型是否错在同样样本上"的错误重叠分析。
 
+**当前状态**：15 个 run 已在 Colab（Tesla T4）跑完，结果已提交在 `outputs/`。选中的模型是 crop+flip+Cutout、lr 0.1、wd 5e-4，validation accuracy 为 94.05%。`outputs/team/` 是 A、B、D 的 validation 汇总。还差两步：C 的 MLP 加入汇总；全组定好超参数后做一次性的 test 评估。官方 test 集尚未打开（`cnn_selected.json` 中 `test_evaluated: false`）。
+
 ## 遵守 A 的数据协议
 
 - 数据与划分**全部来自 A**：`d_cnn/a_bridge.py` 导入 `cifar10_member_a/src/data.py` 的 `load_split`，读取 A 的 `splits/indices.npz`，并把 A 的 train/val 索引 SHA-256 写死核对（被重新划分就报错）。D 不修改 A 的任何文件。
