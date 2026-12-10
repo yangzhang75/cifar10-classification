@@ -43,6 +43,7 @@ python -m venv .venv && .venv/bin/pip install -r cifar10_member_c/requirements.t
 | `architecture` | hidden ∈ {[512], [2048], [1024, 512], [2048, 1024, 512]} × lr ∈ {0.005, 0.01, 0.05, 0.1} | wd 5e-4，dropout 0，无增强 | 深度 / 宽度和学习率 |
 | `regularization` | weight decay ∈ {0, 1e-4, 5e-4, 1e-3, 5e-3} × dropout ∈ {0, 0.2, 0.5} | 第 1 阶段选出的结构和 lr | 正则化强度与过拟合 |
 | `augmentation` | augment ∈ {none, flip, crop_flip} | 前两阶段最好的配置 | 增强对 MLP 是否有用 |
+| `epochs` | epochs ∈ {40, 60, 80} | 前三阶段最好的配置 | 选中配置到第 40 epoch 时 validation 还在上升，检查更长的训练（在打开 test 之前加入） |
 
 第 2、3 阶段的 `base` 在前一阶段跑完后才填入（`--list` 会显示 `[wait]`），填入的值即前一阶段 validation accuracy 最高的配置。所有阶段只看 validation，不碰 test。
 
@@ -73,12 +74,13 @@ cd cifar10_member_c && ../.venv/bin/python -m unittest discover -s tests -v
 
 ## 结果（validation，10,000 张；详见 `report/Member_C_draft.md`）
 
-选中的模型：**2048–1024–512，dropout 0.2，weight decay 5e-3，lr 0.05，水平翻转增强**，validation accuracy **60.22%**，macro-F1 0.600（890 万参数，Apple M4 GPU 上训练约 2.7 分钟）。32 个配置全部跑完，其中 2 个发散。
+选中的模型：**2048–1024–512，dropout 0.2，weight decay 5e-3，lr 0.05，水平翻转增强，80 epochs**，validation accuracy **61.41%**，macro-F1 0.613（890 万参数，Apple M4 GPU 上训练约 6 分钟）。34 个配置全部跑完，其中 2 个发散。
 
 | 阶段 | 结论 |
 |---|---|
 | 结构 × lr | 越深越宽越好：1 层最好 55.95%，2 层 56.44%，3 层 58.10%。lr 0.1 时两个单隐层网络发散。所有配置训练集准确率都在 97–100%，说明主要问题是过拟合 |
 | 正则化 | 无正则 56.80%，wd 5e-3 加 dropout 0.2 时 58.85%；dropout 0.5 在 40 epoch 内欠拟合（训练集只有 59–72%） |
 | 数据增强 | 水平翻转 +1.37 → 60.22%；random crop 反而 −5.5 → 53.31%。MLP 没有平移不变性，正好和 CNN 的结果相反 |
+| 训练轮数 | 40 → 60 → 80 epochs：60.22% → 60.94% → 61.41%，提升在变小但还没停 |
 
-全组汇总（D 的 `aggregate_results.py`）已加入 MLP：kNN 41.68%，LR 40.11%，SVM 39.03%，**MLP 60.22%**，CNN 94.05%。CNN 的错误中有 76.1% 也是 MLP 的错误；5 个模型都分错的图片有 346 张。
+全组汇总（D 的 `aggregate_results.py`）已加入 MLP：kNN 41.68%，LR 40.11%，SVM 39.03%，**MLP 61.41%**，CNN 94.05%。CNN 的错误中有 76.1% 也是 MLP 的错误；5 个模型都分错的图片有 344 张。
