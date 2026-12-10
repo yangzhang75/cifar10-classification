@@ -52,6 +52,7 @@ python -m venv .venv && .venv/bin/pip install -r cifar10_member_c/requirements.t
 - `mlp_selected.json`：冻结的选择（run_id、配置、checkpoint SHA-256、划分哈希、`test_evaluated: false`）。
 - `mlp_validation_predictions.csv`、`mlp_validation_confusion.npy`、`mlp_validation_classification_report.csv`、`mlp_selected_history.csv`。
 - `figures/mlp_architecture_lr.png`、`figures/mlp_regularization.png`、`figures/mlp_training_curves.png`、`figures/mlp_validation_confusion.png`。
+- `figures/mlp_hidden_units.png`：选中模型第一隐藏层中权重范数最大的 48 个单元，把每个单元的 3,072 个输入权重画成 32×32 彩色图（`scripts/plot_hidden_units.py`，只读 checkpoint，不碰 test）。
 
 ## 最终 test（只在全组冻结超参数后运行一次）
 
