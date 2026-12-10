@@ -2,5 +2,5 @@ model,member,notes,validation_accuracy,validation_macro_f1,validation_n,validati
 PCA + kNN,A,"PCA 32, k=11, distance weights",0.4168,0.41376978170417134,10000,cat (17.7%)
 Logistic regression,B,"StandardScaler + PCA 128, C=0.01",0.4011,0.39736160526664027,10000,bird (26.5%)
 Linear SVM,B,"StandardScaler + PCA 128, C=0.1",0.3903,0.3758789714128944,10000,bird (15.2%)
-MLP,C,"2048-1024-512, dropout 0.2, wd 5e-3, flip",0.6022,0.6000446908947098,10000,bird (43.9%)
+MLP,C,"2048-1024-512, dropout 0.2, wd 5e-3, flip, 80 epochs",0.6141,0.612587242300475,10000,cat (43.1%)
 ResNet-18 (CNN),D,selected by validation accuracy,0.9405,0.9403266315013724,10000,cat (84.3%)

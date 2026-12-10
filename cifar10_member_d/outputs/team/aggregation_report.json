@@ -10,17 +10,17 @@
       ],
       "n_samples": 10000,
       "samples_by_number_of_models_wrong": {
-        "0": 2017,
+        "0": 2022,
         "1": 1484,
-        "2": 1656,
-        "3": 2023,
-        "4": 2474,
-        "5": 346
+        "2": 1671,
+        "3": 2090,
+        "4": 2389,
+        "5": 344
       },
-      "all_models_wrong": 346,
-      "all_models_right": 2017,
-      "oracle_accuracy_any_model_right": 0.9654,
-      "plurality_vote_accuracy": 0.5611,
+      "all_models_wrong": 344,
+      "all_models_right": 2022,
+      "oracle_accuracy_any_model_right": 0.9656,
+      "plurality_vote_accuracy": 0.5654,
       "error_containment": [
         {
           "more_accurate": "PCA + kNN",
@@ -41,10 +41,10 @@
         {
           "more_accurate": "MLP",
           "less_accurate": "PCA + kNN",
-          "errors_more_accurate": 3978,
+          "errors_more_accurate": 3859,
           "errors_less_accurate": 5832,
-          "also_wrong_in_less_accurate": 3205,
-          "share_of_errors_contained": 0.8056812468577175
+          "also_wrong_in_less_accurate": 3102,
+          "share_of_errors_contained": 0.8038351904638508
         },
         {
           "more_accurate": "ResNet-18 (CNN)",
@@ -65,10 +65,10 @@
         {
           "more_accurate": "MLP",
           "less_accurate": "Logistic regression",
-          "errors_more_accurate": 3978,
+          "errors_more_accurate": 3859,
           "errors_less_accurate": 5989,
-          "also_wrong_in_less_accurate": 3336,
-          "share_of_errors_contained": 0.8386123680241327
+          "also_wrong_in_less_accurate": 3236,
+          "share_of_errors_contained": 0.8385592122311479
         },
         {
           "more_accurate": "ResNet-18 (CNN)",
@@ -81,10 +81,10 @@
         {
           "more_accurate": "MLP",
           "less_accurate": "Linear SVM",
-          "errors_more_accurate": 3978,
+          "errors_more_accurate": 3859,
           "errors_less_accurate": 6097,
-          "also_wrong_in_less_accurate": 3394,
-          "share_of_errors_contained": 0.853192559074912
+          "also_wrong_in_less_accurate": 3283,
+          "share_of_errors_contained": 0.850738533298782
         },
         {
           "more_accurate": "ResNet-18 (CNN)",
@@ -98,28 +98,28 @@
           "more_accurate": "ResNet-18 (CNN)",
           "less_accurate": "MLP",
           "errors_more_accurate": 595,
-          "errors_less_accurate": 3978,
+          "errors_less_accurate": 3859,
           "also_wrong_in_less_accurate": 453,
           "share_of_errors_contained": 0.761344537815126
         }
       ],
       "all_wrong_by_true_class": {
-        "airplane": 24,
-        "automobile": 10,
+        "airplane": 22,
+        "automobile": 11,
         "bird": 48,
         "cat": 87,
-        "deer": 26,
-        "dog": 65,
+        "deer": 27,
+        "dog": 64,
         "frog": 17,
-        "horse": 39,
+        "horse": 38,
         "ship": 14,
         "truck": 16
       },
       "errors_made_only_by_this_model": {
-        "PCA + kNN": 1005,
-        "Logistic regression": 135,
-        "Linear SVM": 158,
-        "MLP": 163,
+        "PCA + kNN": 1013,
+        "Logistic regression": 129,
+        "Linear SVM": 161,
+        "MLP": 158,
         "ResNet-18 (CNN)": 23
       }
     }
