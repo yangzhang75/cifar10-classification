@@ -30,8 +30,6 @@ def main() -> None:
         print("Delete the directory only if you are certain you want to re-evaluate.")
         sys.exit(1)
 
-    FINAL_DIR.mkdir(parents=True)
-
     import numpy as np
     from sklearn.linear_model import LogisticRegression
     from sklearn.svm import LinearSVC
@@ -56,23 +54,42 @@ def main() -> None:
     X_tr = apply_pca(pca, X_tr_sc)
     print(f"  Preprocessing: scaler + PCA({PCA_COMPONENTS}), train shape: {X_tr.shape}")
 
-    # Load test set (sealed until this call)
-    print("Loading official test set...")
-    X_test_raw, y_test = load_official_test(data_root=ROOT/'data', allow_test=True)
-    X_test_raw = X_test_raw.reshape(len(X_test_raw), -1).astype(np.float32) / np.float32(255)
-    X_test_sc = apply_scaler(scaler, X_test_raw)
-    X_test = apply_pca(pca, X_test_sc)
-    test_ids = np.arange(len(y_test), dtype=np.int64)
+    X_val_raw, y_val, _ = load_split('val', data_root=ROOT/'data',
+                                     split_root=ROOT/'splits',
+                                     flatten=True, unit_scale=True)
+    X_val = apply_pca(pca, apply_scaler(scaler, X_val_raw))
 
+    models = {}
     for model_name, sel, ModelCls, kwargs in [
         ('lr',  lr_sel,  LogisticRegression,
-         dict(C=lr_sel['C'],  solver='lbfgs', max_iter=300, random_state=SEED)),
+         dict(C=lr_sel['C'],  solver=lr_sel['solver'], max_iter=300, random_state=SEED)),
         ('svm', svm_sel, LinearSVC,
          dict(C=svm_sel['C'], dual='auto',   max_iter=300, random_state=SEED)),
     ]:
         print(f"Fitting {model_name.upper()} (C={sel['C']}) on 40,000 training examples...")
         clf = ModelCls(**kwargs)
         clf.fit(X_tr, y_tr)
+        val_acc = accuracy_score(y_val, clf.predict(X_val))
+        print(f"  {model_name.upper()} validation accuracy: {val_acc:.4f} "
+              f"(selected: {sel['val_accuracy']:.4f})")
+        # Refit must reproduce the tuned model before the sealed test set is opened.
+        if abs(val_acc - sel['val_accuracy']) > 5e-5:
+            print(f"ERROR: {model_name.upper()} refit does not match {model_name}_selected.json. "
+                  "Test set NOT opened.")
+            sys.exit(1)
+        models[model_name] = clf
+
+    FINAL_DIR.mkdir(parents=True)
+
+    # Load test set (sealed until this call)
+    print("Validation check passed. Loading official test set...")
+    X_test_raw, y_test = load_official_test(data_root=ROOT/'data', allow_test=True)
+    X_test_raw = X_test_raw.reshape(len(X_test_raw), -1).astype(np.float32) / np.float32(255)
+    X_test_sc = apply_scaler(scaler, X_test_raw)
+    X_test = apply_pca(pca, X_test_sc)
+    test_ids = np.arange(len(y_test), dtype=np.int64)
+
+    for model_name, clf in models.items():
         y_pred = clf.predict(X_test)
 
         acc = accuracy_score(y_test, y_pred)
