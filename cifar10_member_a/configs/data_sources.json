@@ -1,0 +1,9 @@
+{
+  "cifar10_official_page": "https://www.cs.toronto.edu/~kriz/cifar.html",
+  "cifar10_python_archive": "https://www.cs.toronto.edu/~kriz/cifar-10-python.tar.gz",
+  "official_archive_md5": "c58f30108f718f92721af3b95e74349a",
+  "original_report": "https://www.cs.toronto.edu/~kriz/learning-features-2009-TR.pdf",
+  "report_reading_locator": "Chapter 3, Sections 3.1-3.2; PDF pages 34-35, printed pages 32-33",
+  "torchvision_reference": "https://github.com/pytorch/vision/blob/main/torchvision/datasets/cifar.py",
+  "torchvision_file_blob_sha": "45893a4499506a43323bf53d9552adec2a457261"
+}

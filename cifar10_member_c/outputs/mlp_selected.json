@@ -1,0 +1,39 @@
+{
+  "run_id": "h2048-1024-512_do0.2_flip_lr0.05_wd0.005_e40_s0_70e4e72b",
+  "configuration": {
+    "model": "mlp",
+    "hidden": [
+      2048,
+      1024,
+      512
+    ],
+    "dropout": 0.2,
+    "augment": "flip",
+    "epochs": 40,
+    "batch_size": 128,
+    "optimizer": "sgd",
+    "lr": 0.05,
+    "momentum": 0.9,
+    "nesterov": true,
+    "weight_decay": 0.005,
+    "warmup_epochs": 1,
+    "seed": 0
+  },
+  "parameters": 8921610,
+  "validation_accuracy": 0.6022,
+  "validation_macro_f1": 0.6000446908947098,
+  "train_accuracy_clean": 0.70195,
+  "checkpoint_file": "h2048-1024-512_do0.2_flip_lr0.05_wd0.005_e40_s0_70e4e72b/model_final.pt",
+  "checkpoint_sha256": "46154d80ebbc18a4d7428c2357c0f1adba93f1fb047b3a670f4c489264a862a4",
+  "runs_completed": 32,
+  "runs_planned": 32,
+  "stages_without_base": [],
+  "selected_using": "highest validation accuracy, then validation macro-F1, then earlier position in the plan (same rule as Members A and D)",
+  "training_examples": 40000,
+  "validation_examples": 10000,
+  "device": "mps (arm)",
+  "refit_on_validation": false,
+  "test_evaluated": false,
+  "training_indices_sha256": "6331e6d22ccf37a3f3923b4f3ca7465cbd74040ed8d24158b691a0b4339d1529",
+  "validation_indices_sha256": "f7e660968b9f8a523d6ece3a890cfa75d61ad1737c4ca34cc15a5a816eeebae6"
+}

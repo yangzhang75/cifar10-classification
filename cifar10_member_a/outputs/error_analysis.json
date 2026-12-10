@@ -1,0 +1,61 @@
+{
+  "top_off_diagonal_confusions": [
+    {
+      "true": "cat",
+      "predicted": "frog",
+      "count": 249
+    },
+    {
+      "true": "bird",
+      "predicted": "deer",
+      "count": 228
+    },
+    {
+      "true": "airplane",
+      "predicted": "ship",
+      "count": 192
+    },
+    {
+      "true": "dog",
+      "predicted": "frog",
+      "count": 189
+    },
+    {
+      "true": "deer",
+      "predicted": "frog",
+      "count": 184
+    }
+  ],
+  "best_by_pca_dimension": [
+    {
+      "pca_components": 32,
+      "k": 11,
+      "weights": "distance",
+      "validation_accuracy": 0.4168,
+      "validation_macro_f1": 0.4137697817041713,
+      "retained_training_variance": 0.7997044920921326,
+      "pca_fit_and_transform_seconds": 2.1660563760001423,
+      "shared_max_k_validation_query_seconds": 0.6238812660001258
+    },
+    {
+      "pca_components": 64,
+      "k": 5,
+      "weights": "distance",
+      "validation_accuracy": 0.4056,
+      "validation_macro_f1": 0.4021015224024101,
+      "retained_training_variance": 0.8649945259094238,
+      "pca_fit_and_transform_seconds": 2.469976025000051,
+      "shared_max_k_validation_query_seconds": 0.7773155949998909
+    },
+    {
+      "pca_components": 128,
+      "k": 11,
+      "weights": "distance",
+      "validation_accuracy": 0.3859,
+      "validation_macro_f1": 0.3766789195527991,
+      "retained_training_variance": 0.918540060520172,
+      "pca_fit_and_transform_seconds": 3.704080351999892,
+      "shared_max_k_validation_query_seconds": 1.129010031000007
+    }
+  ]
+}

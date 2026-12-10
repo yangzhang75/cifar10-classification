@@ -1,0 +1,16 @@
+{
+  "dataset": "CIFAR-10 official Python version",
+  "seed": 1234,
+  "official_training_examples": 50000,
+  "training_examples": 40000,
+  "validation_examples": 10000,
+  "official_test_examples": 10000,
+  "split_method": "stratified train_test_split with stored indices",
+  "preprocessing_fit_scope": "training images only",
+  "knn_pixel_preprocessing": "RGB uint8 NHWC to float32 [0,1], flatten HWC, PCA centers training data",
+  "pca_dimensions": [32, 64, 128],
+  "neighbors": [1, 3, 5, 11],
+  "weights": ["uniform", "distance"],
+  "selection": "maximum validation accuracy, then macro-F1, then earlier candidate order",
+  "test_policy": "No test loading, preprocessing fitting, or model selection during preparation and tuning"
+}

@@ -1,0 +1,36 @@
+{
+  "dataset": "CIFAR-10 Python version",
+  "seed": 1234,
+  "n_training": 40000,
+  "n_validation": 10000,
+  "n_official_test": 10000,
+  "official_archive_md5": "c58f30108f718f92721af3b95e74349a",
+  "official_order": "data_batch_1, ..., data_batch_5; preserve row order in each batch",
+  "train_indices_sha256": "6331e6d22ccf37a3f3923b4f3ca7465cbd74040ed8d24158b691a0b4339d1529",
+  "validation_indices_sha256": "f7e660968b9f8a523d6ece3a890cfa75d61ad1737c4ca34cc15a5a816eeebae6",
+  "training_counts": [
+    4000,
+    4000,
+    4000,
+    4000,
+    4000,
+    4000,
+    4000,
+    4000,
+    4000,
+    4000
+  ],
+  "validation_counts": [
+    1000,
+    1000,
+    1000,
+    1000,
+    1000,
+    1000,
+    1000,
+    1000,
+    1000,
+    1000
+  ],
+  "test_policy": "Official test_batch is excluded from EDA and tuning; final evaluation only."
+}

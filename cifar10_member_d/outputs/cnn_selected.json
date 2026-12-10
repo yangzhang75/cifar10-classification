@@ -1,0 +1,31 @@
+{
+  "run_id": "crop_flip_cutout_lr0.1_wd0.0005_e30_s0_107f6a6d",
+  "configuration": {
+    "model": "resnet18_cifar",
+    "augment": "crop_flip_cutout",
+    "epochs": 30,
+    "batch_size": 128,
+    "optimizer": "sgd",
+    "lr": 0.1,
+    "momentum": 0.9,
+    "nesterov": true,
+    "weight_decay": 0.0005,
+    "label_smoothing": 0.0,
+    "warmup_epochs": 1,
+    "seed": 0
+  },
+  "validation_accuracy": 0.9405,
+  "validation_macro_f1": 0.9403266315013724,
+  "train_accuracy_clean": 0.984675,
+  "checkpoint_file": "crop_flip_cutout_lr0.1_wd0.0005_e30_s0_107f6a6d/model_final.pt",
+  "checkpoint_sha256": "86e3045355408313f567d601c68e89c8798ff70526d533db09a9b150d03ec0f9",
+  "runs_completed": 15,
+  "runs_planned": 15,
+  "selected_using": "highest validation accuracy, then validation macro-F1, then earlier position in the plan (same rule as Member A)",
+  "training_examples": 40000,
+  "validation_examples": 10000,
+  "refit_on_validation": false,
+  "test_evaluated": false,
+  "training_indices_sha256": "6331e6d22ccf37a3f3923b4f3ca7465cbd74040ed8d24158b691a0b4339d1529",
+  "validation_indices_sha256": "f7e660968b9f8a523d6ece3a890cfa75d61ad1737c4ca34cc15a5a816eeebae6"
+}
