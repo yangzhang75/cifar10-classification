@@ -25,9 +25,9 @@
     {
       "name": "MLP",
       "member": "C",
-      "validation": "",
-      "test": "",
-      "notes": "fill in when C delivers"
+      "validation": "cifar10_member_c/outputs/mlp_validation_predictions.csv",
+      "test": "cifar10_member_c/outputs/final_test/mlp_test_predictions.csv",
+      "notes": "2048-1024-512, dropout 0.2, wd 5e-3, flip"
     },
     {
       "name": "ResNet-18 (CNN)",

@@ -3,4 +3,5 @@
 | PCA + kNN | A | PCA 32, k=11, distance weights | 41.68% | 0.4138 | 10000 | cat (17.7%) |
 | Logistic regression | B | StandardScaler + PCA 128, C=0.01 | 40.11% | 0.3974 | 10000 | bird (26.5%) |
 | Linear SVM | B | StandardScaler + PCA 128, C=0.1 | 39.03% | 0.3759 | 10000 | bird (15.2%) |
+| MLP | C | 2048-1024-512, dropout 0.2, wd 5e-3, flip | 60.22% | 0.6000 | 10000 | bird (43.9%) |
 | ResNet-18 (CNN) | D | selected by validation accuracy | 94.05% | 0.9403 | 10000 | cat (84.3%) |
