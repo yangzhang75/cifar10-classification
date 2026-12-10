@@ -202,6 +202,23 @@ Recompute on the test set with all five classifiers before the final report.
   (an airplane that looks like a building, a blurred ship). This is a qualitative observation from 16
   examples, not a measured result.
 
+*What surprised us, and what it suggests for real use* (the course asks for this; the last two points
+are our expectations, not measured results).
+
+- The representation matters far more than the classifier. Nearest neighbours and two linear models work
+  on very different principles, yet on PCA features of raw pixels all three reach about 40% and fail on
+  the same 40.5% of images. Learned convolutional features, by contrast, add more than 50 points.
+- Data augmentation was the cheapest large gain: +6.2 points with the same network and hyperparameters,
+  more than any learning-rate or weight-decay setting gave, and it costs nothing at prediction time.
+- On a real camera we would expect lower accuracy than 94%: images there differ in lighting, viewpoint
+  and resolution, may contain objects outside the ten classes, and are not cropped around one centred
+  object as CIFAR-10 images are. Unusual colours, lighting and poses are exactly where all four of our
+  models fail, so augmentations that imitate them (colour jitter, rotation) would be a natural next step.
+- The pixel-based models would also be impractical there: kNN must keep and search all 40,000 training
+  images for every prediction, and both kNN and the linear models compare pixels position by position,
+  so a small shift of the object changes their input a lot. The CNN needs a GPU to train (about 6
+  minutes per run here) but predicts quickly.
+
 *Still to add:* C's MLP (does it behave like the classical models or like the CNN?), and the same
 statistics on the test set.
 
