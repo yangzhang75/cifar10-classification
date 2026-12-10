@@ -2,8 +2,9 @@
 
 > **Status.** The CNN search is finished (15/15 runs on a Tesla T4) and every **validation** number below is
 > filled in from the committed files in `cifar10_member_d/outputs/` (copied, not typed). What is still a
-> `[[...]]` placeholder needs the one-time test evaluation, which happens only after the whole team has
-> frozen its hyperparameters. The §6 statistics are validation numbers for all five classifiers (C's MLP
+> `[[...]]` placeholder needs a test number that has not been delivered yet. The one-time test evaluation
+> was run on 2026-12-10 for the CNN (D: 93.24%) and for LR/SVM (B: 40.43% / 39.44%); A's kNN and C's MLP
+> test numbers are still to come. The §6 statistics are validation numbers for all five classifiers (C's MLP
 > was added on 2026-12-09); recompute them on the test set (`aggregate_results.py --include-test`) and
 > update the numbers before submission.
 
@@ -86,17 +87,17 @@ so repeated runs can differ slightly in the last digits.
 | Method | Selected hyperparameters | Validation acc. | Test acc. | Test macro-F1 |
 |---|---|---|---|---|
 | PCA + kNN (A) | 32 PCA components, k = 11, distance weights | 41.68% | [[test]] | [[test]] |
-| Logistic regression (B) | PCA 128, C = 0.01 | 40.11% | [[test]] | [[test]] |
-| Linear SVM (B) | PCA 128, C = 0.1 | 39.03% | [[test]] | [[test]] |
+| Logistic regression (B) | PCA 128, C = 0.01 | 40.11% | 40.43% | 0.4001 |
+| Linear SVM (B) | PCA 128, C = 0.1 | 39.03% | 39.44% | 0.3806 |
 | MLP (C) | 2048–1024–512, dropout 0.2, weight decay 5·10⁻³, flip | 60.22% | [[test]] | [[test]] |
-| ResNet-18 CNN (D) | crop + flip + Cutout, lr = 0.1, weight decay = 5·10⁻⁴ | 94.05% | [[test]] | [[test]] |
+| ResNet-18 CNN (D) | crop + flip + Cutout, lr = 0.1, weight decay = 5·10⁻⁴ | 94.05% | 93.24% | 0.9322 |
 
 **Figure [[n]].** `cifar10_member_d/outputs/team/figures/accuracy_by_model.png` — validation and test
 accuracy of each method.
 
 Interpretation (fill the brackets; keep the sentence only if the numbers support it):
 the three methods that work on PCA features of raw pixels reach about 40% accuracy, the MLP on raw pixels reaches [[MLP test acc]] (60.22% on validation), and
-the CNN reaches [[CNN test acc]] (94.05% on validation). Test accuracy is within [[max |validation − test| gap]] points of
+the CNN reaches 93.24% (94.05% on validation). Test accuracy is within [[max |validation − test| gap]] points of
 validation accuracy for every method, so the validation set gave a reliable estimate of performance on
 new images.
 
@@ -148,6 +149,9 @@ absolute levels are not directly comparable; compare their trends.
 for automobile (98.1%), ship (97.6%) and truck (97.5%). The two most frequent confusions are cat → dog
 (78 images) and dog → cat (54). Source: `outputs/cnn_validation_classification_report.csv`,
 `outputs/cnn_validation_confusion.npy` (rows = true class).
+On the test set the pattern is the same: recall is lowest for cat (82.7%) and dog (89.5%) and highest for
+automobile (97.5%) and ship (96.8%), and the most frequent confusions are again cat → dog (84) and
+dog → cat (56). Source: `outputs/final_test/metrics.json`, `outputs/final_test/cnn_test_confusion.npy`.
 
 ---
 
