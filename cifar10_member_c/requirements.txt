@@ -1,0 +1,3 @@
+# Member C (MLP) reuses Member A data code and Member D augmentation/metrics helpers.
+-r ../cifar10_member_a/requirements-torch.txt
+torch>=2.3

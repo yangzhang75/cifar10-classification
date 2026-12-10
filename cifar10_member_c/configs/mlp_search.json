@@ -1,0 +1,41 @@
+{
+  "description": "Member C search plan. All runs train on A's 40k training split and are scored on A's 10k validation split. Each stage is a grid over the keys listed; unlisted keys come from base, then from the stage's own base (if any). Identical configurations are trained once.",
+  "base": {
+    "hidden": [1024, 512],
+    "dropout": 0.0,
+    "augment": "none",
+    "epochs": 40,
+    "batch_size": 128,
+    "lr": 0.05,
+    "momentum": 0.9,
+    "nesterov": true,
+    "weight_decay": 0.0005,
+    "warmup_epochs": 1,
+    "seed": 0
+  },
+  "stages": {
+    "architecture": {
+      "purpose": "Depth/width x learning rate, with the default regularisation (wd 5e-4, no dropout).",
+      "grid": {
+        "hidden": [[512], [2048], [1024, 512], [2048, 1024, 512]],
+        "lr": [0.005, 0.01, 0.05, 0.1]
+      }
+    },
+    "regularization": {
+      "purpose": "Weight decay x dropout for the architecture/learning rate chosen in stage 1 (stage base filled in after stage 1 finished; see README).",
+      "base": {"hidden": [2048, 1024, 512], "lr": 0.05},
+      "grid": {
+        "weight_decay": [0.0, 0.0001, 0.0005, 0.001, 0.005],
+        "dropout": [0.0, 0.2, 0.5]
+      }
+    },
+    "augmentation": {
+      "purpose": "Does the augmentation that helps the CNN also help a model that cannot share weights across positions? Stage base = best of stages 1-2 (filled in after stage 2).",
+      "base": {"hidden": [2048, 1024, 512], "lr": 0.05, "weight_decay": 0.005, "dropout": 0.2},
+      "grid": {
+        "augment": ["none", "flip", "crop_flip"]
+      }
+    }
+  },
+  "selection": "highest validation accuracy, then validation macro-F1, then earlier position in the plan (same rule as Members A and D)"
+}

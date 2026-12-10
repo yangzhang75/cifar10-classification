@@ -1,0 +1,6 @@
+__pycache__/
+*.py[cod]
+# Training runs (weights, per-epoch state) stay local; not committed.
+runs/
+*.pt
+*.tmp
