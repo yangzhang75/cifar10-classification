@@ -107,11 +107,8 @@ cd cifar10_member_d && unzip -o ~/Downloads/member_d_outputs_validation.zip && c
 git add cifar10_member_d/outputs && git commit -m "Member D: CNN search results" && git push
 ```
 
-## 统一 final test 前要先解决的全组问题（D 交叉检查时发现）
+## 当前状态与剩下的一步
 
-- **B 的 `cifar10_member_b/scripts/final_test_lr_svm.py` 没有做 PCA(128)**：validation 调参用的是 StandardScaler + PCA128（`run_member_b.py`），但 final test 脚本只做 StandardScaler 就在 3,072 维像素上重新训练。这样得到的 test 结果属于一个没有验证过的模型。需要 B 在 final test 脚本里加上与 `run_member_b.py` 相同的 PCA 步骤后再跑。D 的汇总脚本无法从预测文件里发现这个问题。
-- B 的 `outputs/lr_selected.json` 记录 `"solver": "saga"`，而 B 现在的代码和报告草稿用的是 `lbfgs`：需要 B 确认结果是否由当前代码产生（必要时重跑 `run_member_b.py`）。
-
-## 尚未完成（需要在 Colab GPU 上跑）
-
-本仓库目前**没有** CNN 的真实结果：`outputs/` 中的 CNN 文件要在 Colab 跑完搜索和 `summarize_cnn.py` 后生成并提交。报告中不要写尚未跑出的数字。
+- CNN 搜索（15/15 个 run）和全组 validation 汇总（A、B、C、D 共 5 个模型）都已完成并提交，见开头的"当前状态"。
+- D 交叉检查时发现的两个 B 的问题已由 B 在提交 `e83f9ba` 中修好：`final_test_lr_svm.py` 补上了与 `run_member_b.py` 相同的 PCA(128) 步骤；`outputs/lr_selected.json` 的 solver 记录改为实际使用的 `lbfgs`。
+- 剩下的只有全组冻结超参数后的一次性 test 评估：各成员运行自己的 `final_test_*.py`，然后运行 `aggregate_results.py --include-test`，再把结果填进报告。在此之前，报告里的 test 数字保持占位。
