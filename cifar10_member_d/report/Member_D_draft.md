@@ -2,10 +2,10 @@
 
 > **Status.** The CNN search is finished (15/15 runs on a Tesla T4) and every **validation** number below is
 > filled in from the committed files in `cifar10_member_d/outputs/` (copied, not typed). What is still a
-> `[[...]]` placeholder needs either C's MLP or the one-time test evaluation, which happens only after the
-> whole team has frozen its hyperparameters. The §6 statistics are validation numbers for four of the five
-> classifiers (no MLP yet); recompute them on the test set with all five (`aggregate_results.py
-> --include-test`) and update the numbers before submission.
+> `[[...]]` placeholder needs the one-time test evaluation, which happens only after the whole team has
+> frozen its hyperparameters. The §6 statistics are validation numbers for all five classifiers (C's MLP
+> was added on 2026-12-09); recompute them on the test set (`aggregate_results.py --include-test`) and
+> update the numbers before submission.
 
 ---
 
@@ -88,14 +88,14 @@ so repeated runs can differ slightly in the last digits.
 | PCA + kNN (A) | 32 PCA components, k = 11, distance weights | 41.68% | [[test]] | [[test]] |
 | Logistic regression (B) | PCA 128, C = 0.01 | 40.11% | [[test]] | [[test]] |
 | Linear SVM (B) | PCA 128, C = 0.1 | 39.03% | [[test]] | [[test]] |
-| MLP (C) | [[from C]] | [[from C]] | [[test]] | [[test]] |
+| MLP (C) | 2048–1024–512, dropout 0.2, weight decay 5·10⁻³, flip | 60.22% | [[test]] | [[test]] |
 | ResNet-18 CNN (D) | crop + flip + Cutout, lr = 0.1, weight decay = 5·10⁻⁴ | 94.05% | [[test]] | [[test]] |
 
 **Figure [[n]].** `cifar10_member_d/outputs/team/figures/accuracy_by_model.png` — validation and test
 accuracy of each method.
 
 Interpretation (fill the brackets; keep the sentence only if the numbers support it):
-the three methods that work on PCA features of raw pixels reach about 40% accuracy, [[MLP result]], and
+the three methods that work on PCA features of raw pixels reach about 40% accuracy, the MLP on raw pixels reaches [[MLP test acc]] (60.22% on validation), and
 the CNN reaches [[CNN test acc]] (94.05% on validation). Test accuracy is within [[max |validation − test| gap]] points of
 validation accuracy for every method, so the validation set gave a reliable estimate of performance on
 new images.
@@ -160,8 +160,9 @@ classifier's errors that the other classifier also makes, which is the question 
 description. Source: `outputs/team/<split>_error_containment.csv`, `<split>_error_overlap_pairs.csv`,
 `<split>_error_overlap_summary.json`, and the figures in `outputs/team/figures/`.
 
-**Results so far (validation set, 10,000 images; four classifiers, C's MLP still to be added).**
-Recompute on the test set with all five classifiers before the final report.
+**Results so far (validation set, 10,000 images; all five classifiers).** The MLP's own bullet is in
+`cifar10_member_c/report/Member_C_draft.md` (§6); merge it here. Recompute on the test set before the
+final report.
 
 *Among the three classical classifiers (PCA + kNN, logistic regression, linear SVM).*
 
@@ -191,16 +192,19 @@ Recompute on the test set with all five classifiers before the final report.
 - **But the CNN fixes most of their errors.** It classifies correctly 90.0% (3,644) of the images that
   all three classical models miss, and 91.5% (5,336) of kNN's errors. When the CNN and a classical
   model are both wrong, they choose the same wrong class only 28–30% of the time.
-- **Combining models does not help.** A plurality vote of the four classifiers reaches 57.08%, far
-  below the CNN alone (94.05%), because the three weaker models outvote it. An oracle that picks a
-  correct model whenever one exists would reach 95.94%, only 1.9 points above the CNN, so the classical
-  models contain little the CNN does not already capture.
-- **Where all four fail.** 406 images (4.1%) are misclassified by every model, most often cats (108)
-  and dogs (78). In the sample in `figures/validation_all_models_wrong_examples.png` most images are
-  still recognisable to a person but show unusual colours or lighting (a blue frog, a cat under orange
-  light), close-up or partial views, or unusual poses; a few are hard to recognise even for a person
-  (an airplane that looks like a building, a blurred ship). This is a qualitative observation from 16
-  examples, not a measured result.
+- **Combining models does not help.** A plurality vote of all five classifiers reaches 56.11%, far
+  below the CNN alone (94.05%), because the weaker models outvote it. An oracle that picks a correct
+  model whenever one exists would reach 96.54%, only 2.5 points above the CNN, so the other four models
+  contain little the CNN does not already capture. Only 23 of the CNN's errors are on images that all
+  four other models classify correctly.
+- **Where all five fail.** 346 images (3.5%) are misclassified by every model, most often cats (87)
+  and dogs (65); 2,017 (20.2%) are classified correctly by all five. In the sample in
+  `figures/validation_all_models_wrong_examples.png` most images are still recognisable to a person, but
+  the object is shown close up or only in part (the heads of two ostriches, labelled *bird*, predicted as
+  truck and dog), in unusual colours, or against a background that suggests another class: a deer's head
+  against blue sky is predicted *airplane* by all five models, and a horse standing in water mostly
+  *ship*. A few are hard to recognise even for a person (a blurred frog, a dark cat). This is a
+  qualitative observation from 16 examples, not a measured result.
 
 *What surprised us, and what it suggests for real use* (the course asks for this; the last two points
 are our expectations, not measured results).
@@ -212,15 +216,14 @@ are our expectations, not measured results).
   more than any learning-rate or weight-decay setting gave, and it costs nothing at prediction time.
 - On a real camera we would expect lower accuracy than 94%: images there differ in lighting, viewpoint
   and resolution, may contain objects outside the ten classes, and are not cropped around one centred
-  object as CIFAR-10 images are. Unusual colours, lighting and poses are exactly where all four of our
+  object as CIFAR-10 images are. Unusual colours, lighting and poses are exactly where all five of our
   models fail, so augmentations that imitate them (colour jitter, rotation) would be a natural next step.
 - The pixel-based models would also be impractical there: kNN must keep and search all 40,000 training
   images for every prediction, and both kNN and the linear models compare pixels position by position,
   so a small shift of the object changes their input a lot. The CNN needs a GPU to train (about 6
   minutes per run here) but predicts quickly.
 
-*Still to add:* C's MLP (does it behave like the classical models or like the CNN?), and the same
-statistics on the test set.
+*Still to add:* the same statistics on the test set.
 
 ---
 
