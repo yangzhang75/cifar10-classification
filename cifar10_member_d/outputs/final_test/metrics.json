@@ -1,0 +1,21 @@
+{
+  "accuracy": 0.9324,
+  "macro_f1": 0.9321768751701338,
+  "per_class_recall": [
+    0.947,
+    0.975,
+    0.905,
+    0.827,
+    0.943,
+    0.895,
+    0.96,
+    0.944,
+    0.968,
+    0.96
+  ],
+  "run_id": "crop_flip_cutout_lr0.1_wd0.0005_e30_s0_107f6a6d",
+  "checkpoint_sha256": "86e3045355408313f567d601c68e89c8798ff70526d533db09a9b150d03ec0f9",
+  "training_indices_sha256": "6331e6d22ccf37a3f3923b4f3ca7465cbd74040ed8d24158b691a0b4339d1529",
+  "refit_on_validation": false,
+  "device": "cuda"
+}

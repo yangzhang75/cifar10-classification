@@ -1,0 +1,19 @@
+{
+  "run_id": "crop_flip_cutout_lr0.1_wd0.0005_e30_s0_107f6a6d",
+  "checkpoint_sha256": "86e3045355408313f567d601c68e89c8798ff70526d533db09a9b150d03ec0f9",
+  "configuration": {
+    "model": "resnet18_cifar",
+    "augment": "crop_flip_cutout",
+    "epochs": 30,
+    "batch_size": 128,
+    "optimizer": "sgd",
+    "lr": 0.1,
+    "momentum": 0.9,
+    "nesterov": true,
+    "weight_decay": 0.0005,
+    "label_smoothing": 0.0,
+    "warmup_epochs": 1,
+    "seed": 0
+  },
+  "started_utc": "2026-12-10T09:35:33+00:00"
+}

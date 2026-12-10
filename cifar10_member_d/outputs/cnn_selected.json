@@ -25,7 +25,8 @@
   "training_examples": 40000,
   "validation_examples": 10000,
   "refit_on_validation": false,
-  "test_evaluated": false,
+  "test_evaluated": true,
   "training_indices_sha256": "6331e6d22ccf37a3f3923b4f3ca7465cbd74040ed8d24158b691a0b4339d1529",
-  "validation_indices_sha256": "f7e660968b9f8a523d6ece3a890cfa75d61ad1737c4ca34cc15a5a816eeebae6"
+  "validation_indices_sha256": "f7e660968b9f8a523d6ece3a890cfa75d61ad1737c4ca34cc15a5a816eeebae6",
+  "test_evaluated_utc": "2026-12-10T09:35:33+00:00"
 }
