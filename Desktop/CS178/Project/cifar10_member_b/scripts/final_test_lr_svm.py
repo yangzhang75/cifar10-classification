@@ -36,27 +36,32 @@ def main() -> None:
     from sklearn.linear_model import LogisticRegression
     from sklearn.svm import LinearSVC
     from src.data import load_official_test, load_split
-    from src.preprocess import fit_scaler, apply_scaler
+    from src.preprocess import fit_scaler, apply_scaler, fit_pca, apply_pca
     from src.evaluate import CLASS_NAMES, save_predictions, save_classification_report, save_confusion_matrix_npy
     from sklearn.metrics import accuracy_score, f1_score
 
     lr_sel  = json.loads((ROOT / 'outputs' / 'lr_selected.json').read_text())
     svm_sel = json.loads((ROOT / 'outputs' / 'svm_selected.json').read_text())
     SEED = lr_sel['seed']
+    PCA_COMPONENTS = lr_sel['pca_components']
 
-    # Refit on all 40,000 training examples (do not merge val)
+    # Refit preprocessing on 40,000 training examples (fit on train only)
     print("Loading training data for final refit...")
     X_tr_raw, y_tr, _ = load_split('train', data_root=ROOT/'data',
                                      split_root=ROOT/'splits',
                                      flatten=True, unit_scale=True)
     scaler = fit_scaler(X_tr_raw)
-    X_tr = apply_scaler(scaler, X_tr_raw)
+    X_tr_sc = apply_scaler(scaler, X_tr_raw)
+    pca = fit_pca(X_tr_sc, n_components=PCA_COMPONENTS)
+    X_tr = apply_pca(pca, X_tr_sc)
+    print(f"  Preprocessing: scaler + PCA({PCA_COMPONENTS}), train shape: {X_tr.shape}")
 
     # Load test set (sealed until this call)
     print("Loading official test set...")
     X_test_raw, y_test = load_official_test(data_root=ROOT/'data', allow_test=True)
     X_test_raw = X_test_raw.reshape(len(X_test_raw), -1).astype(np.float32) / np.float32(255)
-    X_test = apply_scaler(scaler, X_test_raw)
+    X_test_sc = apply_scaler(scaler, X_test_raw)
+    X_test = apply_pca(pca, X_test_sc)
     test_ids = np.arange(len(y_test), dtype=np.int64)
 
     for model_name, sel, ModelCls, kwargs in [
