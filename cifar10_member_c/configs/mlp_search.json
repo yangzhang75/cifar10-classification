@@ -35,6 +35,13 @@
       "grid": {
         "augment": ["none", "flip", "crop_flip"]
       }
+    },
+    "epochs": {
+      "purpose": "Training budget for the best configuration of stages 1-3: its validation accuracy was still rising at epoch 40. Added after stage 3, before the test set was opened.",
+      "base": {"hidden": [2048, 1024, 512], "lr": 0.05, "weight_decay": 0.005, "dropout": 0.2, "augment": "flip"},
+      "grid": {
+        "epochs": [40, 60, 80]
+      }
     }
   },
   "selection": "highest validation accuracy, then validation macro-F1, then earlier position in the plan (same rule as Members A and D)"

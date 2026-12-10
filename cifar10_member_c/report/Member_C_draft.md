@@ -1,5 +1,7 @@
 # Member C Draft: §3 Classifiers (all methods), MLP setup, MLP results, MLP insights, §7 Contribution
 
+> **Update.** After this draft, a fourth stage tried 60 and 80 epochs for the selected configuration; 80 epochs won (61.41% validation). The submission report in the team Google Doc uses the updated numbers; the numbers below are the 40-epoch ones.
+>
 > **Status.** The MLP search is finished (32 configurations, 30 trained to completion and 2 that diverged) and every
 > number below is a **validation** number copied from the committed files in `cifar10_member_c/outputs/`
 > and `cifar10_member_d/outputs/team/`. `[[...]]` marks values that need the one-time team test evaluation.
