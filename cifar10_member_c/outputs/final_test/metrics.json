@@ -1,0 +1,21 @@
+{
+  "accuracy": 0.6079,
+  "macro_f1": 0.6067951023088529,
+  "per_class_recall": [
+    0.68,
+    0.716,
+    0.469,
+    0.417,
+    0.544,
+    0.486,
+    0.703,
+    0.677,
+    0.733,
+    0.654
+  ],
+  "run_id": "h2048-1024-512_do0.2_flip_lr0.05_wd0.005_e80_s0_e500a0a7",
+  "checkpoint_sha256": "7381a59b2ffb5e287145dbfc50c7d8826a9e3f7ae4b5a9edfdd913832b8d8049",
+  "training_indices_sha256": "6331e6d22ccf37a3f3923b4f3ca7465cbd74040ed8d24158b691a0b4339d1529",
+  "refit_on_validation": false,
+  "device": "mps"
+}

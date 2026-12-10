@@ -1,0 +1,24 @@
+{
+  "run_id": "h2048-1024-512_do0.2_flip_lr0.05_wd0.005_e80_s0_e500a0a7",
+  "checkpoint_sha256": "7381a59b2ffb5e287145dbfc50c7d8826a9e3f7ae4b5a9edfdd913832b8d8049",
+  "configuration": {
+    "model": "mlp",
+    "hidden": [
+      2048,
+      1024,
+      512
+    ],
+    "dropout": 0.2,
+    "augment": "flip",
+    "epochs": 80,
+    "batch_size": 128,
+    "optimizer": "sgd",
+    "lr": 0.05,
+    "momentum": 0.9,
+    "nesterov": true,
+    "weight_decay": 0.005,
+    "warmup_epochs": 1,
+    "seed": 0
+  },
+  "started_utc": "2026-12-10T09:47:46+00:00"
+}
