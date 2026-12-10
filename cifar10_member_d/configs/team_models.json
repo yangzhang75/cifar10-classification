@@ -1,0 +1,40 @@
+{
+  "description": "One entry per final model. Paths are relative to the repository root. Each file must have columns sample_id,y_true,y_pred. Validation IDs are official-train IDs from A's split; test IDs are official-test IDs 0-9999. Leave a path empty until that file exists; missing files are skipped (use --strict to require all).",
+  "models": [
+    {
+      "name": "PCA + kNN",
+      "member": "A",
+      "validation": "cifar10_member_a/outputs/knn_validation_predictions.csv",
+      "test": "cifar10_member_a/outputs/final_test/knn_test_predictions.csv",
+      "notes": "PCA 32, k=11, distance weights"
+    },
+    {
+      "name": "Logistic regression",
+      "member": "B",
+      "validation": "cifar10_member_b/outputs/lr_validation_predictions.csv",
+      "test": "cifar10_member_b/outputs/final_test/lr_test_predictions.csv",
+      "notes": "StandardScaler + PCA 128, C=0.01"
+    },
+    {
+      "name": "Linear SVM",
+      "member": "B",
+      "validation": "cifar10_member_b/outputs/svm_validation_predictions.csv",
+      "test": "cifar10_member_b/outputs/final_test/svm_test_predictions.csv",
+      "notes": "StandardScaler + PCA 128, C=0.1"
+    },
+    {
+      "name": "MLP",
+      "member": "C",
+      "validation": "cifar10_member_c/outputs/mlp_validation_predictions.csv",
+      "test": "cifar10_member_c/outputs/final_test/mlp_test_predictions.csv",
+      "notes": "2048-1024-512, dropout 0.2, wd 5e-3, flip"
+    },
+    {
+      "name": "ResNet-18 (CNN)",
+      "member": "D",
+      "validation": "cifar10_member_d/outputs/cnn_validation_predictions.csv",
+      "test": "cifar10_member_d/outputs/final_test/cnn_test_predictions.csv",
+      "notes": "selected by validation accuracy"
+    }
+  ]
+}

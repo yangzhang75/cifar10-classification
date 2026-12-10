@@ -1,0 +1,51 @@
+{
+  "n_train": 40000,
+  "n_validation": 10000,
+  "n_official_test_reserved": 10000,
+  "shape_per_image": [
+    32,
+    32,
+    3
+  ],
+  "features_when_flattened": 3072,
+  "raw_dtype": "uint8",
+  "training_pixel_min": 0,
+  "training_pixel_max": 255,
+  "training_rgb_mean_0_to_1": [
+    0.491564409275429,
+    0.48219571834788605,
+    0.4465198606004901
+  ],
+  "training_rgb_std_0_to_1": [
+    0.24706967183014036,
+    0.24357983891864998,
+    0.2615245209975295
+  ],
+  "training_class_counts": [
+    4000,
+    4000,
+    4000,
+    4000,
+    4000,
+    4000,
+    4000,
+    4000,
+    4000,
+    4000
+  ],
+  "validation_class_counts": [
+    1000,
+    1000,
+    1000,
+    1000,
+    1000,
+    1000,
+    1000,
+    1000,
+    1000,
+    1000
+  ],
+  "index_overlap": 0,
+  "training_all_zero_images": 0,
+  "test_batch_deserialized": false
+}

@@ -1,0 +1,19 @@
+{
+  "configuration": {
+    "pca_components": 32,
+    "k": 11,
+    "weights": "distance",
+    "validation_accuracy": 0.4168,
+    "validation_macro_f1": 0.41376978170417134,
+    "retained_training_variance": 0.7997044920921326,
+    "pca_fit_and_transform_seconds": 2.1660563760001423,
+    "shared_max_k_validation_query_seconds": 0.6238812660001258
+  },
+  "training_examples": 40000,
+  "validation_examples": 10000,
+  "selected_using": "validation accuracy, macro-F1 tie-break",
+  "test_evaluated": false,
+  "sklearn_version": "1.8.0",
+  "training_indices_sha256": "6331e6d22ccf37a3f3923b4f3ca7465cbd74040ed8d24158b691a0b4339d1529",
+  "validation_indices_sha256": "f7e660968b9f8a523d6ece3a890cfa75d61ad1737c4ca34cc15a5a816eeebae6"
+}
