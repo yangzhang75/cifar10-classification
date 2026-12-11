@@ -51,7 +51,7 @@ python cifar10_member_d/scripts/aggregate_results.py                  # 全组 v
 ### 输出（`summarize_cnn.py` 写入 `cifar10_member_d/outputs/`，请提交）
 
 - `cnn_validation_search.csv`：所有完成的 run 及其 validation accuracy / macro-F1 / 干净训练集 accuracy / 泛化差距 / 训练时间。
-- `cnn_selected.json`：冻结的选择（run_id、配置、checkpoint SHA-256、划分哈希、`test_evaluated: false`）。
+- `cnn_selected.json`：冻结的选择（run_id、配置、checkpoint SHA-256、划分哈希、`test_evaluated`；final test 之后为 `true`）。
 - `cnn_validation_predictions.csv`、`cnn_validation_confusion.npy`、`cnn_validation_classification_report.csv`、`cnn_selected_history.csv`。
 - `cnn_augmentation_comparison.csv`：每种增强的控制变量结果和调参后最佳结果。
 - `figures/cnn_augmentation_comparison.png`（训练 vs validation accuracy，看过拟合差距）、`figures/cnn_augmentation_curves.png`（无增强 vs crop+flip 的 loss / accuracy 曲线）。
@@ -107,8 +107,8 @@ cd cifar10_member_d && unzip -o ~/Downloads/member_d_outputs_validation.zip && c
 git add cifar10_member_d/outputs && git commit -m "Member D: CNN search results" && git push
 ```
 
-## 当前状态与剩下的一步
+## 当前状态
 
 - CNN 搜索（15/15 个 run）和全组 validation 汇总（A、B、C、D 共 5 个模型）都已完成并提交，见开头的"当前状态"。
 - D 交叉检查时发现的两个 B 的问题已由 B 在提交 `e83f9ba` 中修好：`final_test_lr_svm.py` 补上了与 `run_member_b.py` 相同的 PCA(128) 步骤；`outputs/lr_selected.json` 的 solver 记录改为实际使用的 `lbfgs`。
-- 剩下的只有全组冻结超参数后的一次性 test 评估：各成员运行自己的 `final_test_*.py`，然后运行 `aggregate_results.py --include-test`，再把结果填进报告。在此之前，报告里的 test 数字保持占位。
+- 一次性 test 评估已全部完成（2026-12-10/11）：各成员运行了自己的 `final_test_*.py`，`aggregate_results.py --include-test --strict` 通过，test 数字已填进报告草稿。实验部分没有剩余工作；剩下的是全组合稿。
