@@ -1,12 +1,10 @@
 # Member D Draft: §3 CNN blurb, §4 CNN setup, §5 Experimental Results, §6 Insights (error overlap), §7 Contribution
 
-> **Status.** The CNN search is finished (15/15 runs on a Tesla T4) and every **validation** number below is
-> filled in from the committed files in `cifar10_member_d/outputs/` (copied, not typed). What is still a
-> `[[...]]` placeholder needs a test number that has not been delivered yet. The one-time test evaluation
-> was run on 2026-12-10 for the CNN (D: 93.24%) and for LR/SVM (B: 40.43% / 39.44%); A's kNN and C's MLP
-> test numbers are still to come. The §6 statistics are validation numbers for all five classifiers (C's MLP
-> was added on 2026-12-09); recompute them on the test set (`aggregate_results.py --include-test`) and
-> update the numbers before submission.
+> **Status.** Complete. All numbers below are copied from the committed files in
+> `cifar10_member_d/outputs/` (validation and test). The one-time test evaluation was run by every member
+> on 2026-12-10/11, each on a model that was frozen beforehand, and §5 and §6 now use test numbers;
+> `aggregate_results.py --include-test --strict` passed. The only `[[n]]` left are table and figure numbers,
+> which are assigned when the team report is merged.
 
 ---
 
@@ -86,18 +84,18 @@ so repeated runs can differ slightly in the last digits.
 
 | Method | Selected hyperparameters | Validation acc. | Test acc. | Test macro-F1 |
 |---|---|---|---|---|
-| PCA + kNN (A) | 32 PCA components, k = 11, distance weights | 41.68% | [[test]] | [[test]] |
+| PCA + kNN (A) | 32 PCA components, k = 11, distance weights | 41.68% | 42.48% | 0.4205 |
 | Logistic regression (B) | PCA 128, C = 0.01 | 40.11% | 40.43% | 0.4001 |
 | Linear SVM (B) | PCA 128, C = 0.1 | 39.03% | 39.44% | 0.3806 |
-| MLP (C) | 2048–1024–512, dropout 0.2, weight decay 5·10⁻³, flip | 60.22% | [[test]] | [[test]] |
+| MLP (C) | 2048–1024–512, dropout 0.2, weight decay 5·10⁻³, flip, 80 epochs | 61.41% | 60.79% | 0.6068 |
 | ResNet-18 CNN (D) | crop + flip + Cutout, lr = 0.1, weight decay = 5·10⁻⁴ | 94.05% | 93.24% | 0.9322 |
 
 **Figure [[n]].** `cifar10_member_d/outputs/team/figures/accuracy_by_model.png` — validation and test
 accuracy of each method.
 
-Interpretation (fill the brackets; keep the sentence only if the numbers support it):
-the three methods that work on PCA features of raw pixels reach about 40% accuracy, the MLP on raw pixels reaches [[MLP test acc]] (60.22% on validation), and
-the CNN reaches 93.24% (94.05% on validation). Test accuracy is within [[max |validation − test| gap]] points of
+Interpretation:
+the three methods that work on PCA features of raw pixels reach 39–42% accuracy, the MLP on raw pixels reaches 60.79% (61.41% on validation), and
+the CNN reaches 93.24% (94.05% on validation). Test accuracy is within 0.81 points of
 validation accuracy for every method, so the validation set gave a reliable estimate of performance on
 new images.
 
@@ -164,61 +162,64 @@ classifier's errors that the other classifier also makes, which is the question 
 description. Source: `outputs/team/<split>_error_containment.csv`, `<split>_error_overlap_pairs.csv`,
 `<split>_error_overlap_summary.json`, and the figures in `outputs/team/figures/`.
 
-**Results so far (validation set, 10,000 images; all five classifiers).** The MLP's own bullet is in
-`cifar10_member_c/report/Member_C_draft.md` (§6); merge it here. Recompute on the test set before the
-final report.
+**Results (official test set, 10,000 images; all five classifiers).** The same analysis on the
+validation set gives the same picture (`outputs/team/validation_*`). C's MLP bullet
+(`cifar10_member_c/report/Member_C_draft.md`, §6) should be merged here with its test numbers: 75.9% of
+the CNN's errors are also MLP errors (1.94 times the independent overlap), and the CNN classifies
+correctly 3,408 (86.9%) of the MLP's 3,921 errors.
 
 *Among the three classical classifiers (PCA + kNN, logistic regression, linear SVM).*
 
-- Logistic regression and the linear SVM behave almost like one classifier: 94.4% of the logistic
-  regression's 5,989 errors are also made by the SVM, they predict the same label for 84.7% of images,
-  and when both are wrong they choose the same wrong class 86.8% of the time. Both are linear
+- Logistic regression and the linear SVM behave almost like one classifier: 94.8% of the logistic
+  regression's 5,957 errors are also made by the SVM, they predict the same label for 85.2% of images,
+  and when both are wrong they choose the same wrong class 86.4% of the time. Both are linear
   classifiers trained on the same 128 standardised PCA features, so this is expected.
-- PCA + kNN disagrees with the linear models on most predictions (about 39% agreement), yet 72.6–73.6%
-  of its 5,832 errors are also errors of the linear models, 1.21 times the overlap expected under
-  independence. When both are wrong they usually pick *different* wrong classes (35.6% same class).
+- PCA + kNN disagrees with the linear models on most predictions (about 39% agreement), yet 72.2–73.7%
+  of its 5,752 errors are also errors of the linear models, 1.21–1.22 times the overlap expected under
+  independence. When both are wrong they usually pick *different* wrong classes (34–35% same class).
   So the methods find the same images hard but are confused in different ways.
-- 4,050 images (40.5%) are misclassified by all three; cats (611 of 1,000) and dogs (526) are the most
-  frequent, ships (218) and frogs (250) the least.
+- 4,006 images (40.1%) are misclassified by all three; cats (610 of 1,000) and dogs (523) are the most
+  frequent, frogs (226) and ships (230) the least.
 
-*Adding the CNN (ResNet-18, 595 errors).*
+*Adding the CNN (ResNet-18, 676 errors).*
 
-- **The CNN's errors are mostly a subset of the classical models' errors.** 83.4% of the CNN's errors
-  are also errors of PCA + kNN, 80.3% of logistic regression and 82.2% of the linear SVM, 1.34–1.43
-  times what independent errors would give. Only 30 of its 595 errors (5.0%) are on images that all
+- **The CNN's errors are mostly a subset of the classical models' errors.** 81.2% of the CNN's errors
+  are also errors of PCA + kNN, 80.3% of logistic regression and 82.1% of the linear SVM, 1.35–1.41
+  times what independent errors would give. Only 48 of its 676 errors (7.1%) are on images that all
   three classical models classify correctly.
 - **Images that are hard for the classical models are also harder for the CNN.** The CNN's error rate
-  grows with the number of classical models that fail on an image: 1.4% when none fails (2,210 images),
-  4.3% when one fails (1,712), 4.2% when two fail (2,028) and 10.0% when all three fail (4,050). As a
-  result, 68.2% of the CNN's errors (406) fall on the 40.5% of images that all three classical models
+  grows with the number of classical models that fail on an image: 2.1% when none fails (2,271 images),
+  4.1% when one fails (1,699), 4.9% when two fail (2,024) and 11.5% when all three fail (4,006). As a
+  result, 68.0% of the CNN's errors (460) fall on the 40.1% of images that all three classical models
   get wrong. Difficulty is therefore partly shared across very different models, not only an artefact of
   the PCA features.
-- **But the CNN fixes most of their errors.** It classifies correctly 90.0% (3,644) of the images that
-  all three classical models miss, and 91.5% (5,336) of kNN's errors. When the CNN and a classical
-  model are both wrong, they choose the same wrong class only 28–30% of the time.
-- **Combining models does not help.** A plurality vote of all five classifiers reaches 56.11%, far
-  below the CNN alone (94.05%), because the weaker models outvote it. An oracle that picks a correct
-  model whenever one exists would reach 96.54%, only 2.5 points above the CNN, so the other four models
-  contain little the CNN does not already capture. Only 23 of the CNN's errors are on images that all
+- **But the CNN fixes most of their errors.** It classifies correctly 88.5% (3,546) of the images that
+  all three classical models miss, and 90.5% (5,203) of kNN's errors. When the CNN and a classical
+  model are both wrong, they choose the same wrong class only 27–32% of the time.
+- **Combining models does not help.** A plurality vote of all five classifiers reaches 56.90%, far
+  below the CNN alone (93.24%), because the weaker models outvote it. An oracle that picks a correct
+  model whenever one exists would reach 96.09%, only 2.85 points above the CNN, so the other four models
+  contain little the CNN does not already capture. Only 30 of the CNN's errors are on images that all
   four other models classify correctly.
-- **Where all five fail.** 346 images (3.5%) are misclassified by every model, most often cats (87)
-  and dogs (65); 2,017 (20.2%) are classified correctly by all five. In the sample in
-  `figures/validation_all_models_wrong_examples.png` most images are still recognisable to a person, but
-  the object is shown close up or only in part (the heads of two ostriches, labelled *bird*, predicted as
-  truck and dog), in unusual colours, or against a background that suggests another class: a deer's head
-  against blue sky is predicted *airplane* by all five models, and a horse standing in water mostly
-  *ship*. A few are hard to recognise even for a person (a blurred frog, a dark cat). This is a
-  qualitative observation from 16 examples, not a measured result.
+- **Where all five fail.** 391 images (3.9%) are misclassified by every model, most often cats (105)
+  and dogs (75); 2,056 (20.6%) are classified correctly by all five. In the sample of 16 such
+  validation images in `figures/validation_all_models_wrong_examples.png` most are still recognisable to
+  a person, but the object is shown close up or only in part (the heads of two ostriches, labelled
+  *bird*, predicted as truck and dog), in unusual colours, or against a background that suggests another
+  class: a deer's head against blue sky is predicted *airplane* by all five models, and a horse standing
+  in water mostly *ship*. A few are hard to recognise even for a person (a blurred frog, a dark cat).
+  This is a qualitative observation from 16 examples, not a measured result.
 
 *What surprised us, and what it suggests for real use* (the course asks for this; the last two points
 are our expectations, not measured results).
 
 - The representation matters far more than the classifier. Nearest neighbours and two linear models work
-  on very different principles, yet on PCA features of raw pixels all three reach about 40% and fail on
-  the same 40.5% of images. Learned convolutional features, by contrast, add more than 50 points.
-- Data augmentation was the cheapest large gain: +6.2 points with the same network and hyperparameters,
-  more than any learning-rate or weight-decay setting gave, and it costs nothing at prediction time.
-- On a real camera we would expect lower accuracy than 94%: images there differ in lighting, viewpoint
+  on very different principles, yet on PCA features of raw pixels all three reach 39–42% and fail on
+  the same 40.1% of test images. Learned convolutional features, by contrast, add more than 50 points.
+- Data augmentation was the cheapest large gain: +6.2 points of validation accuracy with the same network
+  and hyperparameters, more than any learning-rate or weight-decay setting gave, and it costs nothing at
+  prediction time.
+- On a real camera we would expect lower accuracy than 93%: images there differ in lighting, viewpoint
   and resolution, may contain objects outside the ten classes, and are not cropped around one centred
   object as CIFAR-10 images are. Unusual colours, lighting and poses are exactly where all five of our
   models fail, so augmentations that imitate them (colour jitter, rotation) would be a natural next step.
@@ -226,8 +227,6 @@ are our expectations, not measured results).
   images for every prediction, and both kNN and the linear models compare pixels position by position,
   so a small shift of the object changes their input a lot. The CNN needs a GPU to train (about 6
   minutes per run here) but predicts quickly.
-
-*Still to add:* the same statistics on the test set.
 
 ---
 

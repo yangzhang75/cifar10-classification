@@ -6,7 +6,7 @@ D 负责：
 3. **最终 test 评估脚本**（封存、一次性）；
 4. **全组汇总**：总表、柱状图、"不同模型是否错在同样样本上"的错误重叠分析。
 
-**当前状态**：15 个 run 已在 Colab（Tesla T4）跑完，结果已提交在 `outputs/`。选中的模型是 crop+flip+Cutout、lr 0.1、wd 5e-4，validation accuracy 为 94.05%。`outputs/team/` 是全组 5 个模型（A、B、C、D）的 validation 汇总。一次性 test 评估已于 2026-12-10 在 Colab 完成：test accuracy 93.24%，macro-F1 0.9322（`outputs/final_test/`，`cnn_selected.json` 中 `test_evaluated: true`）。等 A、C 的 test 预测提交后，运行 `aggregate_results.py --include-test` 生成全组 test 汇总。
+**当前状态**：15 个 run 已在 Colab（Tesla T4）跑完，结果已提交在 `outputs/`。选中的模型是 crop+flip+Cutout、lr 0.1、wd 5e-4，validation accuracy 为 94.05%。`outputs/team/` 是全组 5 个模型（A、B、C、D）的 validation 汇总。一次性 test 评估已于 2026-12-10 在 Colab 完成：test accuracy 93.24%，macro-F1 0.9322（`outputs/final_test/`，`cnn_selected.json` 中 `test_evaluated: true`）。全组 5 个模型的 test 预测都已提交，`aggregate_results.py --include-test --strict` 已通过，`outputs/team/` 现在同时包含 validation 和 test 的汇总（test accuracy：kNN 42.48%，LR 40.43%，SVM 39.44%，MLP 60.79%，CNN 93.24%）。
 
 ## 遵守 A 的数据协议
 
