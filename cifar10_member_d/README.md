@@ -14,7 +14,7 @@ D 负责：
 - 40,000 training 用于训练；10,000 validation 只用于选超参数；不把 validation 并入训练（与 A 一致）。
 - 归一化用 A 在 training 上算的 RGB mean/std（`cifar10_member_a/outputs/eda_stats.json`）。
 - 随机增强只作用于训练 batch；validation/test 只做归一化。
-- 搜索、汇总脚本都**不读取 test_batch**。`final_test_cnn.py` 需要 `--confirm-team-final-evaluation`；只要 `outputs/final_test/`、Drive 上的 `$RUNS/final_test/` 任一存在，或 `cnn_selected.json` 标记了 `test_evaluated: true`，就拒绝再跑（Colab 重置后也锁着）；搜索没跑完时默认拒绝；打开 test 前先校验 checkpoint 哈希并写下 `evaluation_started.json`。
+- 搜索脚本和默认的汇总都**不读取 test_batch**；只有 final test 之后用 `--include-test` 汇总时，才读取 test 图片来画"所有模型都分错的 test 图片"示例图。`final_test_cnn.py` 需要 `--confirm-team-final-evaluation`；只要 `outputs/final_test/`、Drive 上的 `$RUNS/final_test/` 任一存在，或 `cnn_selected.json` 标记了 `test_evaluated: true`，就拒绝再跑（Colab 重置后也锁着）；搜索没跑完时默认拒绝；打开 test 前先校验 checkpoint 哈希并写下 `evaluation_started.json`。
 - 预测文件格式与 A 相同：`sample_id,y_true,y_pred`。validation 的 sample_id 是官方 training 行号（0–49,999 的子集）；test 的是官方 test 行号 0–9,999。汇总脚本按 sample_id 合并，不依赖行序，并检查：ID 集合、无重复、全是整数、各模型 `y_true` 一致；validation 的 `y_true` 与 CIFAR-10 真实标签一致（本地有数据压缩包时）；test 每类正好 1,000 张。
 
 ## 在 Colab 上跑
@@ -78,7 +78,7 @@ python cifar10_member_d/scripts/aggregate_results.py --include-test  # 全组 fi
 | `<split>_error_containment.csv` | 课程要求的问题："较准的模型的错误有多少也是另一个模型的错误？"每对模型一行 |
 | `<split>_error_overlap_summary.json` | 每张图被几个模型分错的分布、所有模型都错的数量（按类别）、oracle accuracy（至少一个模型对）、多数投票 accuracy（≥3 个模型时）、每个模型独有的错误数 |
 | `figures/<split>_error_jaccard.png`、`figures/<split>_p_col_wrong_given_row_wrong.png`、`figures/<split>_number_of_models_wrong.png` | 对应热力图 / 柱状图 |
-| `validation_all_models_wrong.csv`、`figures/validation_all_models_wrong_examples.png` | 所有模型都分错的 validation 图片及示例 |
+| `<split>_all_models_wrong.csv`、`figures/<split>_all_models_wrong_examples.png` | 所有模型都分错的图片及示例（validation；`--include-test` 时也有 test） |
 
 解读提示：错误率高的模型之间 Jaccard 天然会大。所以要同时看 `overlap_lift_vs_independent`（实际"都错"数 / 独立时的期望数，>1 说明错误集中在同一批难样本上）和 `p_b_wrong_given_a_wrong`。
 

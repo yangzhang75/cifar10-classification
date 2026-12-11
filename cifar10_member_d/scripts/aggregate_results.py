@@ -4,7 +4,8 @@
   python cifar10_member_d/scripts/aggregate_results.py --include-test  # after the one-time final test
 
 Inputs: configs/team_models.json (edit paths as B/C deliver). Output: cifar10_member_d/outputs/team/.
-Reads prediction CSVs only; it never opens the official test batch.
+Reads prediction CSVs. The official test images are read only with --include-test (after the one-time
+final evaluation), and only to draw the example figure of test images that every model misclassifies.
 """
 import argparse
 import json

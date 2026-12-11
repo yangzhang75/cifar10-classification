@@ -1,7 +1,8 @@
 """Team-wide results: summary table, accuracy bar chart, and error-overlap analysis.
 
-Reads only prediction files (``sample_id,y_true,y_pred``) listed in a registry;
-it never opens the official test batch itself. Files are merged on
+Reads prediction files (``sample_id,y_true,y_pred``) listed in a registry. The official
+test images are read only with include_test (after the one-time final evaluation), to draw
+the example figure of test images that every model misclassifies. Files are merged on
 ``sample_id`` -- never by row order -- and checked for consistency:
   * every model covers exactly the same IDs, without duplicates;
   * all models agree on ``y_true`` for every ID;
@@ -347,13 +348,17 @@ def plot_n_wrong(group: dict, path, split: str) -> None:
     plt.close(fig)
 
 
-def plot_all_wrong_examples(all_wrong: pd.DataFrame, names, path, n_show=16, seed=0) -> None:
-    """Grid of validation images every model misclassified (validation only: images come from A's loader)."""
+def plot_all_wrong_examples(all_wrong: pd.DataFrame, names, path, n_show=16, seed=0, split='validation') -> None:
+    """Grid of images every model misclassified. Images come from A's loader. The test images are read
+    only for split='test', i.e. after the one-time final evaluation (--include-test)."""
     if all_wrong.empty:
         return
     from .a_bridge import a_data
     plt = _plt()
-    images, _ = a_data.load_official_train()
+    if split == 'test':
+        images, _ = a_data.load_official_test(allow_test=True)
+    else:
+        images, _ = a_data.load_official_train()
     rng = np.random.default_rng(seed)
     pick = all_wrong.iloc[np.sort(rng.choice(len(all_wrong), size=min(n_show, len(all_wrong)), replace=False))]
     cols = 8
@@ -367,7 +372,7 @@ def plot_all_wrong_examples(all_wrong: pd.DataFrame, names, path, n_show=16, see
         common = max(guesses, key=guesses.count)  # ties: the model listed first in the registry
         ax.set_title(f'{CLASS_NAMES[int(r.y_true)]}\n→ {common} ({guesses.count(common)}/{len(names)})',
                      fontsize=6, color=INK)
-    fig.suptitle('Validation images misclassified by every model (true → most common prediction)',
+    fig.suptitle(f'{split.capitalize()} images misclassified by every model (true → most common prediction)',
                  fontsize=8, color=INK)
     fig.tight_layout()
     fig.savefig(path)
@@ -452,8 +457,9 @@ def run(registry_path, out_dir, *, include_test=False, strict=False, with_images
                              out / 'figures' / f'{split}_p_col_wrong_given_row_wrong.png',
                              f'P(column model wrong | row model wrong), {split}')
         plot_n_wrong(group, out / 'figures' / f'{split}_number_of_models_wrong.png', split)
-        if split == 'validation' and with_images:
-            plot_all_wrong_examples(all_wrong, names, out / 'figures' / 'validation_all_models_wrong_examples.png')
+        if with_images:
+            plot_all_wrong_examples(all_wrong, names, out / 'figures' / f'{split}_all_models_wrong_examples.png',
+                                    split=split)
         report['splits'][split] = group
     write_json(out / 'aggregation_report.json', report)
     return report
