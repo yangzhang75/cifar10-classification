@@ -1,11 +1,13 @@
-"""Draw the validation confusion matrices of all five selected models side by side, on one color scale.
+"""Draw the confusion matrices of all five selected models side by side, on one color scale.
 
-  python cifar10_member_c/scripts/plot_team_confusions.py
+  python cifar10_member_c/scripts/plot_team_confusions.py                 # validation
+  python cifar10_member_c/scripts/plot_team_confusions.py --split test    # after the final test
 
-Reads each member's committed validation confusion matrix (rows = true class, counts) and writes
-cifar10_member_c/outputs/figures/team_validation_confusions.png. Each cell shows the percentage of
-that true class predicted as each class. Reads no image data and never touches the test set.
+Reads each member's committed confusion matrix (rows = true class, counts) and writes
+cifar10_member_c/outputs/figures/team_<split>_confusions.png. Each cell shows the percentage of that
+true class predicted as each class. Reads only the saved matrices, never the images.
 """
+import argparse
 import sys
 from decimal import ROUND_HALF_UP, Decimal
 from pathlib import Path
@@ -15,23 +17,36 @@ import numpy as np
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from c_mlp.bridge import C_ROOT, CLASS_NAMES, REPO_ROOT  # noqa: E402
 
-MODELS = [
-    ('kNN', 'cifar10_member_a/outputs/knn_validation_confusion.npy'),
-    ('Logistic regression', 'cifar10_member_b/outputs/lr_validation_confusion.npy'),
-    ('Linear SVM', 'cifar10_member_b/outputs/svm_validation_confusion.npy'),
-    ('MLP', 'cifar10_member_c/outputs/mlp_validation_confusion.npy'),
-    ('ResNet-18 CNN', 'cifar10_member_d/outputs/cnn_validation_confusion.npy'),
-]
+MODELS = {
+    'validation': [
+        ('kNN', 'cifar10_member_a/outputs/knn_validation_confusion.npy'),
+        ('Logistic regression', 'cifar10_member_b/outputs/lr_validation_confusion.npy'),
+        ('Linear SVM', 'cifar10_member_b/outputs/svm_validation_confusion.npy'),
+        ('MLP', 'cifar10_member_c/outputs/mlp_validation_confusion.npy'),
+        ('ResNet-18 CNN', 'cifar10_member_d/outputs/cnn_validation_confusion.npy'),
+    ],
+    'test': [
+        ('kNN', 'cifar10_member_a/outputs/final_test/knn_test_confusion.npy'),
+        ('Logistic regression', 'cifar10_member_b/outputs/final_test/lr_test_confusion.npy'),
+        ('Linear SVM', 'cifar10_member_b/outputs/final_test/svm_test_confusion.npy'),
+        ('MLP', 'cifar10_member_c/outputs/final_test/mlp_test_confusion.npy'),
+        ('ResNet-18 CNN', 'cifar10_member_d/outputs/final_test/cnn_test_confusion.npy'),
+    ],
+}
 INK = '#191919'
 
 
 def main():
+    p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    p.add_argument('--split', choices=sorted(MODELS), default='validation')
+    split = p.parse_args().split
+    models = MODELS[split]
     import matplotlib
     matplotlib.use('Agg')
     import matplotlib.pyplot as plt
 
-    fig, axes = plt.subplots(1, len(MODELS), figsize=(15, 3.6), dpi=200)
-    for i, (ax, (name, rel)) in enumerate(zip(axes, MODELS)):
+    fig, axes = plt.subplots(1, len(models), figsize=(15, 3.6), dpi=200)
+    for i, (ax, (name, rel)) in enumerate(zip(axes, models)):
         cm = np.load(REPO_ROOT / rel, allow_pickle=False)
         if cm.shape != (10, 10):
             raise SystemExit(f'{rel}: expected a 10x10 matrix, got {cm.shape}')
@@ -56,7 +71,7 @@ def main():
     cbar = fig.colorbar(im, ax=axes, fraction=0.012, pad=0.01)
     cbar.ax.tick_params(labelsize=6)
     cbar.set_label('% of true class', fontsize=6.5)
-    out = C_ROOT / 'outputs' / 'figures' / 'team_validation_confusions.png'
+    out = C_ROOT / 'outputs' / 'figures' / f'team_{split}_confusions.png'
     fig.savefig(out, bbox_inches='tight')
     print(out)
 
